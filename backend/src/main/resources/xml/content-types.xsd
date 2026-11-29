@@ -31,7 +31,14 @@
                     </xs:restriction>
                 </xs:simpleType>
             </xs:element>
-            <xs:element name="displayField" type="xs:string" minOccurs="0"/>
+            <xs:element name="displayField" minOccurs="0">
+                <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                        <xs:minLength value="1"/>
+                        <xs:maxLength value="64"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:element>
             <xs:element name="fields">
                 <xs:complexType>
                     <xs:choice minOccurs="0" maxOccurs="unbounded">
@@ -124,7 +131,7 @@
                 <xs:complexType>
                     <xs:all>
                         <xs:element name="regex" type="regexRule" minOccurs="0"/>
-                        <xs:element name="prohibitRegex" type="prohibitRegexRule" minOccurs="0"/>
+                        <xs:element name="prohibitRegex" type="regexRule" minOccurs="0"/>
                         <xs:element name="size" type="sizeRule" minOccurs="0"/>
                         <xs:element name="allowedValues" type="symbolAllowedValuesRule" minOccurs="0">
                             <xs:unique name="uniqueSymbolAllowedValue">
@@ -166,7 +173,7 @@
                 <xs:complexType>
                     <xs:all>
                         <xs:element name="regex" type="regexRule" minOccurs="0"/>
-                        <xs:element name="prohibitRegex" type="prohibitRegexRule" minOccurs="0"/>
+                        <xs:element name="prohibitRegex" type="regexRule" minOccurs="0"/>
                         <xs:element name="size" type="sizeRule" minOccurs="0"/>
                         <xs:element name="allowedValues" type="textAllowedValuesRule" minOccurs="0">
                             <xs:unique name="uniqueTextAllowedValue">
@@ -417,7 +424,7 @@
                             <xs:complexType>
                                 <xs:all>
                                     <xs:element name="regex" type="regexRule" minOccurs="0"/>
-                                    <xs:element name="prohibitRegex" type="prohibitRegexRule" minOccurs="0"/>
+                                    <xs:element name="prohibitRegex" type="regexRule" minOccurs="0"/>
                                     <xs:element name="size" type="sizeRule" minOccurs="0"/>
                                     <xs:element name="allowedValues" type="symbolAllowedValuesRule" minOccurs="0">
                                         <xs:unique name="uniqueSymbolArrayAllowedValue">
@@ -580,14 +587,6 @@
         </xs:sequence>
     </xs:complexType>
 
-    <xs:complexType name="prohibitRegexRule">
-        <xs:sequence>
-            <xs:group ref="commonRuleElements"/>
-            <xs:element name="pattern" type="xs:string"/>
-            <xs:element name="flags" type="xs:string" minOccurs="0"/>
-        </xs:sequence>
-    </xs:complexType>
-
     <xs:complexType name="linkContentTypeRule">
         <xs:sequence>
             <xs:group ref="commonRuleElements"/>
@@ -652,7 +651,7 @@
     <xs:complexType name="enabledMarksRule">
         <xs:sequence>
             <xs:group ref="commonRuleElements"/>
-            <xs:element name="mark" maxOccurs="unbounded">
+            <xs:element name="mark" minOccurs="0" maxOccurs="unbounded">
                 <xs:simpleType>
                     <xs:restriction base="xs:string">
                         <xs:enumeration value="bold"/>
@@ -671,7 +670,7 @@
     <xs:complexType name="enabledNodeTypesRule">
         <xs:sequence>
             <xs:group ref="commonRuleElements"/>
-            <xs:element name="nodeType" maxOccurs="unbounded">
+            <xs:element name="nodeType" minOccurs="0" maxOccurs="unbounded">
                 <xs:simpleType>
                     <xs:restriction base="xs:string">
                         <xs:enumeration value="heading-1"/>
@@ -699,44 +698,40 @@
 
     <xs:complexType name="nodesRule">
         <xs:sequence>
-            <xs:group ref="commonRuleElements"/>
             <xs:element name="embedded-entry-block" type="entryNodeRules" minOccurs="0"/>
             <xs:element name="embedded-entry-inline" type="entryNodeRules" minOccurs="0"/>
             <xs:element name="entry-hyperlink" type="entryNodeRules" minOccurs="0"/>
-            <xs:element name="embedded-asset-block" type="sizeRuleList" minOccurs="0"/>
-            <xs:element name="asset-hyperlink" type="sizeRuleList" minOccurs="0"/>
-        </xs:sequence>
-    </xs:complexType>
-
-    <xs:complexType name="sizeRuleList">
-        <xs:sequence>
-            <xs:element name="size" type="sizeRule"/>
+            <xs:element name="embedded-asset-block" type="assetNodeRules" minOccurs="0"/>
+            <xs:element name="asset-hyperlink" type="assetNodeRules" minOccurs="0"/>
         </xs:sequence>
     </xs:complexType>
 
     <xs:complexType name="entryNodeRules">
+        <xs:choice>
+            <xs:sequence>
+                <xs:element name="linkContentType" type="linkContentTypeRule">
+                    <xs:unique name="uniqueEntryNodeLinkContentType">
+                        <xs:selector xpath="contentType"/>
+                        <xs:field xpath="."/>
+                    </xs:unique>
+                </xs:element>
+                <xs:element name="size" type="sizeRule" minOccurs="0"/>
+            </xs:sequence>
+            <xs:sequence>
+                <xs:element name="size" type="sizeRule"/>
+                <xs:element name="linkContentType" type="linkContentTypeRule" minOccurs="0">
+                    <xs:unique name="uniqueEntryNodeLinkContentType2">
+                        <xs:selector xpath="contentType"/>
+                        <xs:field xpath="."/>
+                    </xs:unique>
+                </xs:element>
+            </xs:sequence>
+        </xs:choice>
+    </xs:complexType>
+
+    <xs:complexType name="assetNodeRules">
         <xs:sequence>
-            <xs:group ref="commonRuleElements"/>
-            <xs:choice>
-                <xs:sequence>
-                    <xs:element name="linkContentType" type="linkContentTypeRule">
-                        <xs:unique name="uniqueEntryNodeLinkContentType">
-                            <xs:selector xpath="contentType"/>
-                            <xs:field xpath="."/>
-                        </xs:unique>
-                    </xs:element>
-                    <xs:element name="size" type="sizeRule" minOccurs="0"/>
-                </xs:sequence>
-                <xs:sequence>
-                    <xs:element name="size" type="sizeRule"/>
-                    <xs:element name="linkContentType" type="linkContentTypeRule" minOccurs="0">
-                        <xs:unique name="uniqueEntryNodeLinkContentType2">
-                            <xs:selector xpath="contentType"/>
-                            <xs:field xpath="."/>
-                        </xs:unique>
-                    </xs:element>
-                </xs:sequence>
-            </xs:choice>
+            <xs:element name="size" type="sizeRule"/>
         </xs:sequence>
     </xs:complexType>
 

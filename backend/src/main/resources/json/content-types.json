@@ -1,0 +1,514 @@
+{
+  "contentTypes": [
+    {
+      "id": "fieldTypeSandbox",
+      "name": "Field Type Sandbox",
+      "displayField": "shortLabel",
+      "fields": [
+        {
+          "id": "richBody",
+          "name": "Rich body",
+          "type": "richText",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "size": {
+              "min": 1,
+              "max": 10
+            },
+            "enabledMarks": {
+              "marks": [
+                "bold",
+                "italic",
+                "underline",
+                "code",
+                "superscript",
+                "subscript",
+                "strikethrough"
+              ],
+              "message": "Only bold, italic, underline, code, superscript, subscript, and strikethrough marks are allowed"
+            },
+            "enabledNodeTypes": {
+              "nodeTypes": [
+                "heading-1",
+                "heading-2",
+                "heading-3",
+                "heading-4",
+                "heading-5",
+                "heading-6",
+                "ordered-list",
+                "unordered-list",
+                "hr",
+                "blockquote",
+                "embedded-entry-block",
+                "embedded-asset-block",
+                "table",
+                "asset-hyperlink",
+                "embedded-entry-inline",
+                "entry-hyperlink",
+                "hyperlink"
+              ],
+              "message": "Only heading 1, heading 2, heading 3, heading 4, heading 5, heading 6, ordered list, unordered list, horizontal rule, quote, block entry, asset, table, link to asset, inline entry, link to entry, and link to Url nodes are allowed"
+            },
+            "nodes": {
+              "embedded-entry-block": {
+                "linkContentType": {
+                  "contentTypes": [
+                    "game",
+                    "review"
+                  ],
+                  "message": "Embed a Game entry."
+                },
+                "size": {
+                  "min": 1,
+                  "max": 100
+                }
+              },
+              "embedded-entry-inline": {
+                "size": {
+                  "min": 0,
+                  "max": 2
+                }
+              },
+              "entry-hyperlink": {
+                "linkContentType": {
+                  "contentTypes": [
+                    "fieldTypeSandbox",
+                    "game"
+                  ]
+                },
+                "size": {
+                  "min": 1,
+                  "max": 100
+                }
+              },
+              "embedded-asset-block": {
+                "size": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "asset-hyperlink": {
+                "size": {
+                  "min": 1,
+                  "max": 100
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "shortLabel",
+          "name": "Short label",
+          "type": "symbol",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "unique": true
+          }
+        },
+        {
+          "id": "longNotes",
+          "name": "Long notes",
+          "type": "text",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        },
+        {
+          "id": "shortTags",
+          "name": "Short tags",
+          "type": "symbolArray",
+          "required": false,
+          "localized": true,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "size": {
+              "min": 1,
+              "max": 4
+            }
+          },
+          "itemValidations": {
+            "size": {
+              "min": 2,
+              "max": 12
+            }
+          }
+        },
+        {
+          "id": "wholeScore",
+          "name": "Whole score",
+          "type": "integer",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "range": {
+              "message": "Whole score must be greater or equal than minimum",
+              "min": 0
+            }
+          }
+        },
+        {
+          "id": "decimalScore",
+          "name": "Decimal score",
+          "type": "number",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "range": {
+              "min": 0.25,
+              "max": 9.75
+            },
+            "allowedValues": {
+              "values": [
+                1,
+                2,
+                3,
+                -3
+              ]
+            }
+          }
+        },
+        {
+          "id": "sampleDate",
+          "name": "Sample date",
+          "type": "date",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "dateRange": {
+              "min": "2026-11-01T00:30:12+00:00"
+            }
+          }
+        },
+        {
+          "id": "sampleLocation",
+          "name": "Sample location",
+          "type": "location",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        },
+        {
+          "id": "coverAsset",
+          "name": "Cover asset",
+          "type": "asset",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "linkMimetypeGroup": {
+              "mimetypes": [
+                "attachment",
+                "plaintext",
+                "image",
+                "audio",
+                "video",
+                "richtext",
+                "presentation",
+                "spreadsheet",
+                "pdfdocument",
+                "archive",
+                "code",
+                "markup",
+                "message"
+              ],
+              "message": "MIMETYPE NOT ALLOWED!"
+            }
+          }
+        },
+        {
+          "id": "galleryAssets",
+          "name": "Gallery assets",
+          "type": "assetArray",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "size": {
+              "min": 1,
+              "max": 4
+            }
+          },
+          "itemValidations": {
+            "linkMimetypeGroup": {
+              "mimetypes": [
+                "image"
+              ]
+            }
+          }
+        },
+        {
+          "id": "featuredFlag",
+          "name": "Featured flag",
+          "type": "boolean",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "defaultValues": {
+            "en-US": false
+          }
+        },
+        {
+          "id": "extraJson",
+          "name": "Extra JSON",
+          "type": "object",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        },
+        {
+          "id": "relatedGame",
+          "name": "Related game",
+          "type": "entry",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "linkContentType": {
+              "contentTypes": [
+                "game"
+              ]
+            }
+          }
+        },
+        {
+          "id": "relatedGames",
+          "name": "Related games",
+          "type": "entryArray",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "size": {
+              "min": 1,
+              "max": 3
+            }
+          },
+          "itemValidations": {
+            "linkContentType": {
+              "contentTypes": [
+                "game"
+              ]
+            }
+          }
+        },
+        {
+          "id": "test",
+          "name": "test",
+          "type": "symbol",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        },
+        {
+          "id": "dateTimeTest",
+          "name": "DateTimeTest",
+          "type": "date",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "dateRange": {
+              "min": "2026-11-01T00:00:00+00:00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sample",
+      "name": "Sample",
+      "description": "Sample description",
+      "displayField": "aaa",
+      "fields": [
+        {
+          "id": "sampleDateTime",
+          "name": "SampleDateTime",
+          "type": "date",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        },
+        {
+          "id": "aaa",
+          "name": "aaa",
+          "type": "symbol",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        }
+      ]
+    },
+    {
+      "id": "game",
+      "name": "Game",
+      "displayField": "title",
+      "fields": [
+        {
+          "id": "title",
+          "name": "Title",
+          "type": "symbol",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        },
+        {
+          "id": "platforms",
+          "name": "Platforms",
+          "type": "symbolArray",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "itemValidations": {
+            "allowedValues": {
+              "values": [
+                "PC",
+                "Console",
+                "Mobile"
+              ]
+            }
+          }
+        },
+        {
+          "id": "genres",
+          "name": "Genres",
+          "type": "symbolArray",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "itemValidations": {
+            "allowedValues": {
+              "values": [
+                "Action",
+                "Adventure",
+                "Role-playing (RPG)",
+                "Strategy",
+                "Simulation",
+                "Puzzle",
+                "Platformer",
+                "Shooter",
+                "Fighting",
+                "Racing",
+                "Sports",
+                "Horror"
+              ]
+            }
+          }
+        },
+        {
+          "id": "releaseDate",
+          "name": "Release date",
+          "type": "date",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "dateRange": {
+              "min": "1950-01-01T00:00:00+00:00",
+              "max": "2026-11-19T00:00:00+00:00"
+            }
+          }
+        },
+        {
+          "id": "multiplayer",
+          "name": "Multiplayer",
+          "type": "boolean",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "displayField": "text",
+      "fields": [
+        {
+          "id": "game",
+          "name": "Game",
+          "type": "entry",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "linkContentType": {
+              "contentTypes": [
+                "game"
+              ]
+            }
+          }
+        },
+        {
+          "id": "text",
+          "name": "Text",
+          "type": "text",
+          "required": false,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "size": {
+              "min": 0,
+              "max": 1000
+            }
+          }
+        },
+        {
+          "id": "rating",
+          "name": "Rating",
+          "type": "integer",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false,
+          "validations": {
+            "range": {
+              "min": 1,
+              "max": 5
+            }
+          }
+        },
+        {
+          "id": "recommended",
+          "name": "Recommended",
+          "type": "boolean",
+          "required": true,
+          "localized": false,
+          "disabled": false,
+          "omitted": false
+        }
+      ]
+    }
+  ]
+}

@@ -25,8 +25,6 @@ class RichTextNodesRule(
 
     @Embedded
     var restrictions: RichTextNodeRestrictions? = null,
-
-    var message: String? = null
 ) {
     @Id
     var fieldId: Long? = null
@@ -69,8 +67,6 @@ class RichTextEntryNodeRestriction(
 
     @OneToOne(mappedBy = "node", cascade = [CascadeType.ALL], orphanRemoval = true)
     var linkContentType: RichTextNodeLinkContentTypeRule? = null,
-
-    var message: String? = null,
 ) {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
