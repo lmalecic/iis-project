@@ -12,6 +12,7 @@ import com.jakewharton.mosaic.ui.Box
 import com.jakewharton.mosaic.ui.BoxScope
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Text
+import com.jakewharton.mosaic.ui.TextStyle
 
 @Composable
 fun BorderedTitledBox(
@@ -24,11 +25,16 @@ fun BorderedTitledBox(
     Box(modifier = modifier.border(color = borderColor).padding(horizontal = 1)) {
         Text(
             buildAnnotatedString {
-                append(" ")
-                withStyle(SpanStyle(titleColor)) {
+                append("─◆ ")
+                withStyle(
+                    SpanStyle(
+                        color = titleColor,
+                        textStyle = TextStyle.Bold
+                    )
+                ) {
                     append(title)
                 }
-                append(" ")
+                append(" ◆─")
             },
             modifier = Modifier.align(Alignment.TopStart).offset(x = -1, y = -1),
             color = borderColor,

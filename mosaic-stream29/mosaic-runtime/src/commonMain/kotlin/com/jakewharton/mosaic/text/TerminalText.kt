@@ -52,6 +52,21 @@ internal fun String.firstFittingTerminalEndIndex(maximumWidth: Int): Int {
 	return end
 }
 
+/** Splits a single line into terminal-width ranges at grapheme boundaries. */
+internal fun String.terminalWrapRanges(maximumWidth: Int): List<IntRange> = buildList {
+	var lineStart = 0
+	var lineWidth = 0
+	for (cluster in terminalTextClusters()) {
+		if (lineWidth > 0 && cluster.cellWidth > maximumWidth - lineWidth) {
+			add(lineStart until cluster.start)
+			lineStart = cluster.start
+			lineWidth = 0
+		}
+		lineWidth += cluster.cellWidth
+	}
+	add(lineStart until length)
+}
+
 internal fun String.terminalTextClusters(): Sequence<TerminalTextCluster> = sequence {
 	var clusterStart = 0
 	var clusterEnd = 0

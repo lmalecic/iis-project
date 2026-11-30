@@ -2,9 +2,39 @@ package com.jakewharton.mosaic.text
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import com.jakewharton.mosaic.ui.Color
 import kotlin.test.Test
 
 class TerminalTextTest {
+	@Test fun wrapsTextByTerminalWidthAndReflowsWhenWidthChanges() {
+		val layout = StringTextLayout()
+		layout.value = "A你e\u0301👩‍🔬B\n\nC"
+
+		layout.measure(wrapWidth = 3)
+		assertThat(layout.lines).isEqualTo(listOf("A你", "e\u0301👩‍🔬", "B", "", "C"))
+		assertThat(layout.height).isEqualTo(5)
+
+		layout.measure(wrapWidth = 4)
+		assertThat(layout.lines).isEqualTo(listOf("A你e\u0301", "👩‍🔬B", "", "C"))
+
+		layout.measure()
+		assertThat(layout.lines).isEqualTo(listOf("A你e\u0301👩‍🔬B", "", "C"))
+	}
+
+	@Test fun preservesSpanStylesOnWrappedLines() {
+		val layout = AnnotatedStringTextLayout()
+		val text = buildAnnotatedString {
+			append("A")
+			withStyle(SpanStyle(Color.Red)) {
+				append("你BC")
+			}
+		}
+		layout.value = text
+		layout.measure(wrapWidth = 3)
+
+		assertThat(layout.lines).isEqualTo(listOf(text.subSequence(0, 2), text.subSequence(2, 4)))
+	}
+
 	@Test fun calculatesTerminalWidths() {
 		assertThat("A你B".terminalCellWidth()).isEqualTo(4)
 		assertThat("e\u0301".terminalCellWidth()).isEqualTo(1)

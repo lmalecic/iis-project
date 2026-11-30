@@ -36,7 +36,7 @@ fun Navbar(
                 var focused by remember(destination) { mutableStateOf(false) }
                 Text(
                     value = destination.label,
-                    color = if (destination == selected) AppTheme.colorScheme.primary else Color.Unspecified,
+                    color = if (focused) AppTheme.colorScheme.primary else Color.Unspecified,
                     textStyle = when {
                         focused -> TextStyle.Bold
                         destination == selected -> TextStyle.Bold

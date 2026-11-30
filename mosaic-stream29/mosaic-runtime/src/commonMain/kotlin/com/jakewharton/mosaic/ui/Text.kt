@@ -15,6 +15,14 @@ import com.jakewharton.mosaic.ui.unit.constrainHeight
 import com.jakewharton.mosaic.ui.unit.constrainWidth
 import kotlin.jvm.JvmName
 
+/**
+ * Wraps [Text] at the available terminal width, keeping grapheme clusters and explicit line breaks
+ * intact. With no width constraint, text keeps its natural width.
+ */
+public fun Modifier.wrapped(): Modifier = this then WrappedText
+
+private object WrappedText : Modifier.Element
+
 @Composable
 @MosaicComposable
 public fun Text(
@@ -28,13 +36,14 @@ public fun Text(
 ) {
 	val layout = remember { StringTextLayout() }
 	layout.value = value
+	val wrap = modifier.any { it === WrappedText }
 
 	Layout(
 		debugInfo = {
 			"""Text("$value")"""
 		},
 		measurePolicy = {
-			layout.measure()
+			layout.measure(constraints.maxWidth.takeIf { wrap && constraints.hasBoundedWidth })
 			layout(
 				constraints.constrainWidth(layout.width),
 				constraints.constrainHeight(layout.height),
@@ -70,13 +79,14 @@ public fun Text(
 ) {
 	val layout = remember { AnnotatedStringTextLayout() }
 	layout.value = value
+	val wrap = modifier.any { it === WrappedText }
 
 	Layout(
 		debugInfo = {
 			"""Text("$value")"""
 		},
 		measurePolicy = {
-			layout.measure()
+			layout.measure(constraints.maxWidth.takeIf { wrap && constraints.hasBoundedWidth })
 			layout(
 				constraints.constrainWidth(layout.width),
 				constraints.constrainHeight(layout.height),

@@ -21,37 +21,61 @@ enum class FocusAxis { Horizontal, Vertical }
 /** Ordered arrow navigation; Tab remains owned by Mosaic. */
 class FocusNavigation internal constructor(
     val axis: FocusAxis,
-    private val exit: () -> Unit,
+    private val exit: () -> (() -> Unit)?,
     private val enter: () -> Unit,
     private val exitAtStart: Boolean,
+    private val fallbackExit: () -> Unit,
 ) {
-    private val targets = mutableMapOf<FocusRequester, Int>()
-    private var current: FocusRequester? = null
+    private data class Target(val order: Int, val requestFocus: (restore: Boolean) -> Boolean)
+
+    private val targets = mutableMapOf<Any, Target>()
+    private var current: Any? = null
+    private var parent: FocusNavigation? = null
 
     internal fun register(requester: FocusRequester, order: Int) {
-        targets[requester] = order
+        targets[requester] = Target(order) { requester.requestFocus() }
     }
 
-    internal fun unregister(requester: FocusRequester) {
-        targets.remove(requester)
-        if (current === requester) current = null
+    internal fun register(child: FocusNavigation, order: Int) {
+        child.parent = this
+        targets[child] = Target(order) { restore ->
+            if (restore) child.requestCurrent() else child.requestFirst()
+        }
     }
 
-    internal fun focused(requester: FocusRequester) { current = requester }
+    internal fun unregister(target: Any) {
+        targets.remove(target)
+        if (current === target) current = null
+        if (target is FocusNavigation) target.parent = null
+    }
 
-    private fun orderedTargets() = targets.entries.sortedBy { it.value }.map { it.key }
+    internal fun focused(target: Any) {
+        current = target
+        parent?.focused(this)
+    }
 
-    fun requestFirst(): Boolean = orderedTargets().firstOrNull()?.requestFocus() ?: false
+    private fun orderedTargets() = targets.entries.sortedBy { it.value.order }
+
+    fun requestFirst(): Boolean = orderedTargets().firstOrNull()?.value?.requestFocus?.invoke(false) ?: false
 
     fun requestFocus(order: Int): Boolean =
-        targets.entries.firstOrNull { it.value == order }?.key?.requestFocus() ?: false
+        targets.values.firstOrNull { it.order == order }?.requestFocus?.invoke(true) ?: false
 
-    fun requestCurrent(): Boolean = current?.requestFocus() ?: requestFirst()
+    fun requestCurrent(): Boolean = targets[current]?.requestFocus?.invoke(true) ?: requestFirst()
 
-    internal fun handle(event: KeyEvent, requester: FocusRequester): Boolean {
+    private fun requestExit() {
+        val handler = exit()
+        when {
+            handler != null -> handler()
+            parent != null -> parent?.requestExit()
+            else -> fallbackExit()
+        }
+    }
+
+    internal fun handle(event: KeyEvent, target: Any): Boolean {
         if (event.ctrl || event.alt || event.shift) return false
         if (event.key == "Escape") {
-            exit()
+            requestExit()
             return true
         }
         val offset = when (axis) {
@@ -65,18 +89,18 @@ class FocusNavigation internal constructor(
             FocusAxis.Vertical -> when (event.key) {
                 "ArrowUp" -> -1
                 "ArrowDown" -> 1
-                "ArrowLeft", "ArrowRight" -> return true
+                "ArrowLeft", "ArrowRight" -> return parent?.handle(event, this) ?: true
                 else -> return false
             }
         }
         val ordered = orderedTargets()
-        val index = ordered.indexOf(requester)
+        val index = ordered.indexOfFirst { it.key === target }
         if (index < 0) return false
         val next = index + offset
         if (next in ordered.indices) {
-            ordered[next].requestFocus()
+            ordered[next].value.requestFocus(true)
         } else if (offset < 0 && exitAtStart) {
-            exit()
+            requestExit()
         }
         // Consume arrows at either boundary instead of falling through to spatial search.
         return true
@@ -93,15 +117,32 @@ fun rememberFocusNavigation(
     onEnter: () -> Unit = {},
 ): FocusNavigation {
     val parent = LocalFocusNavigation.current
-    val exit = rememberUpdatedState(onExit ?: { parent?.requestCurrent(); Unit })
+    val exit = rememberUpdatedState(onExit)
     val enter = rememberUpdatedState(onEnter)
     return remember(axis, exitAtStart, parent) {
-        FocusNavigation(axis, { exit.value() }, { enter.value() }, exitAtStart)
+        FocusNavigation(axis, { exit.value }, { enter.value() }, exitAtStart) {
+            parent?.requestCurrent()
+        }
     }
 }
 
+/**
+ * With [orderInParent], the enclosing group treats this group as one focus target. Moving to it
+ * restores its last focused control. Escape uses the enclosing group's exit unless overridden.
+ */
 @Composable
-fun FocusNavigationGroup(navigation: FocusNavigation, content: @Composable () -> Unit) {
+fun FocusNavigationGroup(
+    navigation: FocusNavigation,
+    orderInParent: Int? = null,
+    content: @Composable () -> Unit,
+) {
+    val parent = LocalFocusNavigation.current
+    if (parent != null && orderInParent != null) {
+        DisposableEffect(parent, navigation, orderInParent) {
+            parent.register(navigation, orderInParent)
+            onDispose { parent.unregister(navigation) }
+        }
+    }
     CompositionLocalProvider(LocalFocusNavigation provides navigation, content = content)
 }
 

@@ -7,6 +7,8 @@ import com.lmalecic.iis.client.ui.theme.AppTheme
 import kotlinx.coroutines.awaitCancellation
 
 fun main() {
+    MacPickerActivation.enable()
+
     print("\u001B[?1049h\u001B[H")
     System.out.flush()
 

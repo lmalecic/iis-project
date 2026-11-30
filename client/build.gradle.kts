@@ -24,6 +24,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
     implementation("io.grpc:grpc-netty-shaded")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
+    implementation("io.github.vinceglb:filekit-dialogs-compose:0.17.1")
+    implementation("net.java.dev.jna:jna:5.19.1")
 }
 
 application {
