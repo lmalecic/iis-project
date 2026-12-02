@@ -1,127 +1,81 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
 
-    <xs:element name="contentTypes">
+    <xs:element name="contentType">
         <xs:complexType>
             <xs:sequence>
-                <xs:element name="contentType" type="contentType" minOccurs="0" maxOccurs="unbounded" />
+                <xs:element name="id" type="id"/>
+                <xs:element name="name" type="name"/>
+                <xs:element name="description" minOccurs="0">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:minLength value="1"/>
+                            <xs:maxLength value="500"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:element>
+                <xs:element name="displayField" type="id" minOccurs="0"/>
+                <xs:element name="fields">
+                    <xs:complexType>
+                        <xs:choice minOccurs="0" maxOccurs="unbounded">
+                            <xs:element name="symbolField" type="symbolField"/>
+                            <xs:element name="textField" type="textField"/>
+                            <xs:element name="richTextField" type="richTextField"/>
+                            <xs:element name="integerField" type="integerField"/>
+                            <xs:element name="numberField" type="numberField"/>
+                            <xs:element name="dateField" type="dateField"/>
+                            <xs:element name="locationField" type="locationField"/>
+                            <xs:element name="booleanField" type="booleanField"/>
+                            <xs:element name="objectField" type="objectField"/>
+                            <xs:element name="entryField" type="entryField"/>
+                            <xs:element name="assetField" type="assetField"/>
+                            <xs:element name="symbolArrayField" type="symbolArrayField"/>
+                            <xs:element name="entryArrayField" type="entryArrayField"/>
+                            <xs:element name="assetArrayField" type="assetArrayField"/>
+                        </xs:choice>
+                    </xs:complexType>
+                    <xs:key name="uniqueFieldId">
+                        <xs:selector xpath="*"/>
+                        <xs:field xpath="id"/>
+                    </xs:key>
+                </xs:element>
             </xs:sequence>
         </xs:complexType>
-        <xs:key name="uniqueContentTypeId">
-            <xs:selector xpath="contentType"/>
-            <xs:field xpath="@id"/>
-        </xs:key>
     </xs:element>
 
-    <xs:complexType name="contentType">
-        <xs:sequence>
-            <xs:element name="name">
-                <xs:simpleType>
-                    <xs:restriction base="xs:string">
-                        <xs:minLength value="1"/>
-                        <xs:maxLength value="50"/>
-                    </xs:restriction>
-                </xs:simpleType>
-            </xs:element>
-            <xs:element name="description" minOccurs="0">
-                <xs:simpleType>
-                    <xs:restriction base="xs:string">
-                        <xs:minLength value="1"/>
-                        <xs:maxLength value="500"/>
-                    </xs:restriction>
-                </xs:simpleType>
-            </xs:element>
-            <xs:element name="displayField" minOccurs="0">
-                <xs:simpleType>
-                    <xs:restriction base="xs:string">
-                        <xs:minLength value="1"/>
-                        <xs:maxLength value="64"/>
-                    </xs:restriction>
-                </xs:simpleType>
-            </xs:element>
-            <xs:element name="fields">
-                <xs:complexType>
-                    <xs:choice minOccurs="0" maxOccurs="unbounded">
-                        <xs:element name="symbolField" type="symbolField"/>
-                        <xs:element name="textField" type="textField"/>
-                        <xs:element name="richTextField" type="richTextField"/>
-                        <xs:element name="integerField" type="integerField"/>
-                        <xs:element name="numberField" type="numberField"/>
-                        <xs:element name="dateField" type="dateField"/>
-                        <xs:element name="locationField" type="locationField"/>
-                        <xs:element name="booleanField" type="booleanField"/>
-                        <xs:element name="objectField" type="objectField"/>
-                        <xs:element name="entryField" type="entryField"/>
-                        <xs:element name="assetField" type="assetField"/>
-                        <xs:element name="symbolArrayField" type="symbolArrayField"/>
-                        <xs:element name="entryArrayField" type="entryArrayField"/>
-                        <xs:element name="assetArrayField" type="assetArrayField"/>
-                    </xs:choice>
-                </xs:complexType>
-                <xs:key name="uniqueFieldId">
-                    <xs:selector xpath="*"/>
-                    <xs:field xpath="@id"/>
-                </xs:key>
-            </xs:element>
-        </xs:sequence>
-        <xs:attribute name="id" use="required">
-            <xs:simpleType>
-                <xs:restriction base="xs:string">
-                    <xs:minLength value="1"/>
-                    <xs:maxLength value="64"/>
-                    <xs:pattern value="[A-Za-z][A-Za-z0-9_]*"/>
-                </xs:restriction>
-            </xs:simpleType>
-        </xs:attribute>
-    </xs:complexType>
+    <xs:simpleType name="id">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="64"/>
+            <xs:pattern value="[A-Za-z][A-Za-z0-9_]*"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="name">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="50"/>
+        </xs:restriction>
+    </xs:simpleType>
 
     <xs:attributeGroup name="commonFieldAttributes">
-        <xs:attribute name="id" use="required">
-            <xs:simpleType>
-                <xs:restriction base="xs:string">
-                    <xs:minLength value="1"/>
-                    <xs:maxLength value="64"/>
-                    <xs:pattern value="[A-Za-z][A-Za-z0-9_]*"/>
-                </xs:restriction>
-            </xs:simpleType>
-        </xs:attribute>
-        <xs:attribute name="required" type="xs:boolean" use="required"/>
-        <xs:attribute name="localized" type="xs:boolean" use="required"/>
-        <xs:attribute name="disabled" type="xs:boolean" use="required"/>
-        <xs:attribute name="omitted" type="xs:boolean" use="required"/>
-        <xs:attribute name="deleted" type="xs:boolean"/>
+        <xs:attribute name="required" type="xs:boolean" default="false"/>
+        <xs:attribute name="localized" type="xs:boolean" default="false"/>
+        <xs:attribute name="disabled" type="xs:boolean" default="false"/>
+        <xs:attribute name="omitted" type="xs:boolean" default="false"/>
     </xs:attributeGroup>
 
     <xs:group name="commonFieldElements">
         <xs:sequence>
-            <xs:element name="name">
-                <xs:simpleType>
-                    <xs:restriction base="xs:string">
-                        <xs:minLength value="1"/>
-                        <xs:maxLength value="50"/>
-                    </xs:restriction>
-                </xs:simpleType>
-            </xs:element>
+            <xs:element name="id" type="id"/>
+            <xs:element name="name" type="name"/>
         </xs:sequence>
     </xs:group>
 
     <xs:complexType name="symbolField">
         <xs:sequence>
             <xs:group ref="commonFieldElements"/>
-            <xs:element name="defaultValues" minOccurs="0">
-                <xs:complexType>
-                    <xs:sequence>
-                        <xs:element name="value" maxOccurs="unbounded">
-                            <xs:complexType>
-                                <xs:simpleContent>
-                                    <xs:extension base="symbol">
-                                        <xs:attribute name="locale" type="xs:language" use="required"/>
-                                    </xs:extension>
-                                </xs:simpleContent>
-                            </xs:complexType>
-                        </xs:element>
-                    </xs:sequence>
-                </xs:complexType>
+            <xs:element name="defaultValues" type="localizedSymbolValues" minOccurs="0">
                 <xs:key name="symbolDefaultLocaleKey">
                     <xs:selector xpath="value"/>
                     <xs:field xpath="@locale"/>
@@ -394,48 +348,21 @@
     <xs:complexType name="symbolArrayField">
         <xs:sequence>
             <xs:group ref="commonFieldElements"/>
-            <xs:element name="defaultValues" minOccurs="0">
+            <xs:element name="defaultValues" type="localizedSymbolValues" minOccurs="0"/>
+            <xs:element name="validations" type="arrayValidations" minOccurs="0"/>
+            <xs:element name="itemValidations" minOccurs="0">
                 <xs:complexType>
-                    <xs:sequence>
-                        <xs:element name="values" maxOccurs="unbounded">
-                            <xs:complexType>
-                                <xs:sequence>
-                                    <xs:element name="value" type="symbol" maxOccurs="unbounded"/>
-                                </xs:sequence>
-                                <xs:attribute name="locale" type="xs:language" use="required"/>
-                            </xs:complexType>
-                            <xs:unique name="uniqueSymbolArrayDefaultValue">
+                    <xs:all>
+                        <xs:element name="regex" type="regexRule" minOccurs="0"/>
+                        <xs:element name="prohibitRegex" type="regexRule" minOccurs="0"/>
+                        <xs:element name="size" type="sizeRule" minOccurs="0"/>
+                        <xs:element name="allowedValues" type="symbolAllowedValuesRule" minOccurs="0">
+                            <xs:unique name="uniqueSymbolArrayAllowedValue">
                                 <xs:selector xpath="value"/>
                                 <xs:field xpath="."/>
                             </xs:unique>
                         </xs:element>
-                    </xs:sequence>
-                </xs:complexType>
-                <xs:key name="symbolArrayDefaultLocaleKey">
-                    <xs:selector xpath="values"/>
-                    <xs:field xpath="@locale"/>
-                </xs:key>
-            </xs:element>
-            <xs:element name="validations" type="arrayValidations" minOccurs="0"/>
-            <xs:element name="items" minOccurs="0">
-                <xs:complexType>
-                    <xs:sequence>
-                        <xs:element name="validations">
-                            <xs:complexType>
-                                <xs:all>
-                                    <xs:element name="regex" type="regexRule" minOccurs="0"/>
-                                    <xs:element name="prohibitRegex" type="regexRule" minOccurs="0"/>
-                                    <xs:element name="size" type="sizeRule" minOccurs="0"/>
-                                    <xs:element name="allowedValues" type="symbolAllowedValuesRule" minOccurs="0">
-                                        <xs:unique name="uniqueSymbolArrayAllowedValue">
-                                            <xs:selector xpath="value"/>
-                                            <xs:field xpath="."/>
-                                        </xs:unique>
-                                    </xs:element>
-                                </xs:all>
-                            </xs:complexType>
-                        </xs:element>
-                    </xs:sequence>
+                    </xs:all>
                 </xs:complexType>
             </xs:element>
         </xs:sequence>
@@ -590,7 +517,7 @@
     <xs:complexType name="linkContentTypeRule">
         <xs:sequence>
             <xs:group ref="commonRuleElements"/>
-            <xs:element name="contentType" type="xs:string" maxOccurs="unbounded"/>
+            <xs:element name="contentType" type="id" maxOccurs="unbounded"/>
         </xs:sequence>
     </xs:complexType>
 
@@ -759,4 +686,17 @@
         </xs:restriction>
     </xs:simpleType>
 
+    <xs:complexType name="localizedSymbolValue">
+        <xs:simpleContent>
+            <xs:extension base="symbol">
+                <xs:attribute name="locale" type="xs:language" use="required"/>
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+
+    <xs:complexType name="localizedSymbolValues">
+        <xs:sequence>
+            <xs:element name="value" type="localizedSymbolValue" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
 </xs:schema>

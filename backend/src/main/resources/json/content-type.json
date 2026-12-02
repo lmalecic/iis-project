@@ -1,0 +1,275 @@
+{
+  "id": "fieldTypeSandbox",
+  "name": "Field Type Sandbox",
+  "displayField": "shortLabel",
+  "fields": [
+    {
+      "id": "richBody",
+      "name": "Rich body",
+      "type": "richText",
+      "required": true,
+      "validations": {
+        "size": {
+          "min": 1,
+          "max": 10
+        },
+        "enabledMarks": {
+          "marks": [
+            "bold",
+            "italic",
+            "underline",
+            "code",
+            "superscript",
+            "subscript",
+            "strikethrough"
+          ],
+          "message": "Only bold, italic, underline, code, superscript, subscript, and strikethrough marks are allowed"
+        },
+        "enabledNodeTypes": {
+          "nodeTypes": [
+            "heading-1",
+            "heading-2",
+            "heading-3",
+            "heading-4",
+            "heading-5",
+            "heading-6",
+            "ordered-list",
+            "unordered-list",
+            "hr",
+            "blockquote",
+            "embedded-entry-block",
+            "embedded-asset-block",
+            "table",
+            "asset-hyperlink",
+            "embedded-entry-inline",
+            "entry-hyperlink",
+            "hyperlink"
+          ],
+          "message": "Only heading 1, heading 2, heading 3, heading 4, heading 5, heading 6, ordered list, unordered list, horizontal rule, quote, block entry, asset, table, link to asset, inline entry, link to entry, and link to Url nodes are allowed"
+        },
+        "nodes": {
+          "embedded-entry-block": {
+            "linkContentType": {
+              "contentTypes": [
+                "game",
+                "review"
+              ],
+              "message": "Embed a Game entry."
+            },
+            "size": {
+              "min": 1,
+              "max": 100
+            }
+          },
+          "embedded-entry-inline": {
+            "size": {
+              "min": 0,
+              "max": 2
+            }
+          },
+          "entry-hyperlink": {
+            "linkContentType": {
+              "contentTypes": [
+                "fieldTypeSandbox",
+                "game"
+              ]
+            },
+            "size": {
+              "min": 1,
+              "max": 100
+            }
+          },
+          "embedded-asset-block": {
+            "size": {
+              "min": 0,
+              "max": 3
+            }
+          },
+          "asset-hyperlink": {
+            "size": {
+              "min": 1,
+              "max": 100
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "shortLabel",
+      "name": "Short label",
+      "type": "symbol",
+      "validations": {
+        "unique": true
+      }
+    },
+    {
+      "id": "longNotes",
+      "name": "Long notes",
+      "type": "text"
+    },
+    {
+      "id": "shortTags",
+      "name": "Short tags",
+      "type": "symbolArray",
+      "localized": true,
+      "validations": {
+        "size": {
+          "min": 1,
+          "max": 4
+        }
+      },
+      "itemValidations": {
+        "size": {
+          "min": 2,
+          "max": 12
+        }
+      }
+    },
+    {
+      "id": "wholeScore",
+      "name": "Whole score",
+      "type": "integer",
+      "validations": {
+        "range": {
+          "message": "Whole score must be greater or equal than minimum",
+          "min": 0
+        }
+      }
+    },
+    {
+      "id": "decimalScore",
+      "name": "Decimal score",
+      "type": "number",
+      "validations": {
+        "range": {
+          "min": 0.25,
+          "max": 9.75
+        },
+        "allowedValues": {
+          "values": [
+            1,
+            2,
+            3,
+            -3
+          ]
+        }
+      }
+    },
+    {
+      "id": "sampleDate",
+      "name": "Sample date",
+      "type": "date",
+      "validations": {
+        "dateRange": {
+          "min": "2026-11-01T00:30:12+00:00"
+        }
+      }
+    },
+    {
+      "id": "sampleLocation",
+      "name": "Sample location",
+      "type": "location"
+    },
+    {
+      "id": "coverAsset",
+      "name": "Cover asset",
+      "type": "asset",
+      "validations": {
+        "linkMimetypeGroup": {
+          "mimetypes": [
+            "attachment",
+            "plaintext",
+            "image",
+            "audio",
+            "video",
+            "richtext",
+            "presentation",
+            "spreadsheet",
+            "pdfdocument",
+            "archive",
+            "code",
+            "markup",
+            "message"
+          ],
+          "message": "MIMETYPE NOT ALLOWED!"
+        }
+      }
+    },
+    {
+      "id": "galleryAssets",
+      "name": "Gallery assets",
+      "type": "assetArray",
+      "validations": {
+        "size": {
+          "min": 1,
+          "max": 4
+        }
+      },
+      "itemValidations": {
+        "linkMimetypeGroup": {
+          "mimetypes": [
+            "image"
+          ]
+        }
+      }
+    },
+    {
+      "id": "featuredFlag",
+      "name": "Featured flag",
+      "type": "boolean",
+      "defaultValues": {
+        "en-US": false
+      }
+    },
+    {
+      "id": "extraJson",
+      "name": "Extra JSON",
+      "type": "object"
+    },
+    {
+      "id": "relatedGame",
+      "name": "Related game",
+      "type": "entry",
+      "validations": {
+        "linkContentType": {
+          "contentTypes": [
+            "game"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relatedGames",
+      "name": "Related games",
+      "type": "entryArray",
+      "validations": {
+        "size": {
+          "min": 1,
+          "max": 3
+        }
+      },
+      "itemValidations": {
+        "linkContentType": {
+          "contentTypes": [
+            "game"
+          ]
+        }
+      }
+    },
+    {
+      "id": "test",
+      "name": "test",
+      "type": "symbol"
+    },
+    {
+      "id": "dateTimeTest",
+      "name": "DateTimeTest",
+      "type": "date",
+      "validations": {
+        "dateRange": {
+          "min": "2026-11-01T00:00:00+00:00"
+        }
+      }
+    }
+  ]
+}
