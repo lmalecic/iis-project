@@ -2,14 +2,28 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
 
   "type": "object",
-  "required": ["contentTypes"],
+  "required": ["id", "name", "fields"],
   "properties": {
-    "contentTypes": {
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "displayField": {
+      "$ref": "#/$defs/id"
+    },
+    "fields": {
       "type": "array",
       "items": {
-        "oneOf": [
-          { "$ref": "#/$defs/contentType" }
-        ]
+        "$ref": "#/$defs/field"
       }
     }
   },
@@ -21,36 +35,6 @@
       "minLength": 1,
       "maxLength": 64,
       "pattern": "^[A-Za-z0-9._-]*$"
-    },
-
-    "contentType": {
-      "type": "object",
-      "required": ["id", "name", "fields"],
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/id"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 50
-        },
-        "description": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 500
-        },
-        "displayField": {
-          "$ref": "#/$defs/id"
-        },
-        "fields": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/field"
-          }
-        }
-      },
-      "additionalProperties": false
     },
 
     "field": {
@@ -85,16 +69,20 @@
           "maxLength": 50
         },
         "required": {
-          "type": "boolean"
+          "type": "boolean",
+          "default": false
         },
         "localized": {
-          "type": "boolean"
+          "type": "boolean",
+          "default": false
         },
         "disabled": {
-          "type": "boolean"
+          "type": "boolean",
+          "default": false
         },
         "omitted": {
-          "type": "boolean"
+          "type": "boolean",
+          "default": false
         }
       }
     },

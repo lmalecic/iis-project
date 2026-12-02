@@ -1,0 +1,245 @@
+<?xml version='1.0' encoding='utf-8'?>
+<contentType xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:noNamespaceSchemaLocation="content-type.xsd">
+    <id>fieldTypeSandbox</id>
+    <name>Field Type Sandbox</name>
+    <displayField>shortLabel</displayField>
+    <fields>
+        <richTextField required="true">
+            <id>richBody</id>
+            <name>Rich body</name>
+            <validations>
+                <size>
+                    <min>1</min>
+                    <max>10</max>
+                </size>
+                <enabledMarks>
+                    <message>Only bold, italic, underline, code, superscript, subscript, and strikethrough marks are allowed</message>
+                    <mark>bold</mark>
+                    <mark>italic</mark>
+                    <mark>underline</mark>
+                    <mark>code</mark>
+                    <mark>superscript</mark>
+                    <mark>subscript</mark>
+                    <mark>strikethrough</mark>
+                </enabledMarks>
+                <enabledNodeTypes>
+                    <message>Only heading 1, heading 2, heading 3, heading 4, heading 5, heading 6, ordered list, unordered list, horizontal rule, quote, block entry, asset, table, link to asset, inline entry, link to entry, and link to Url nodes are allowed</message>
+                    <nodeType>heading-1</nodeType>
+                    <nodeType>heading-2</nodeType>
+                    <nodeType>heading-3</nodeType>
+                    <nodeType>heading-4</nodeType>
+                    <nodeType>heading-5</nodeType>
+                    <nodeType>heading-6</nodeType>
+                    <nodeType>ordered-list</nodeType>
+                    <nodeType>unordered-list</nodeType>
+                    <nodeType>hr</nodeType>
+                    <nodeType>blockquote</nodeType>
+                    <nodeType>embedded-entry-block</nodeType>
+                    <nodeType>embedded-asset-block</nodeType>
+                    <nodeType>table</nodeType>
+                    <nodeType>asset-hyperlink</nodeType>
+                    <nodeType>embedded-entry-inline</nodeType>
+                    <nodeType>entry-hyperlink</nodeType>
+                    <nodeType>hyperlink</nodeType>
+                </enabledNodeTypes>
+                <nodes>
+                    <embedded-entry-block>
+                        <linkContentType>
+                            <message>Embed a Game entry.</message>
+                            <contentType>game</contentType>
+                            <contentType>review</contentType>
+                        </linkContentType>
+                        <size>
+                            <min>1</min>
+                            <max>100</max>
+                        </size>
+                    </embedded-entry-block>
+                    <embedded-entry-inline>
+                        <size>
+                            <min>0</min>
+                            <max>2</max>
+                        </size>
+                    </embedded-entry-inline>
+                    <entry-hyperlink>
+                        <linkContentType>
+                            <contentType>fieldTypeSandbox</contentType>
+                            <contentType>game</contentType>
+                        </linkContentType>
+                        <size>
+                            <min>1</min>
+                            <max>100</max>
+                        </size>
+                    </entry-hyperlink>
+                    <embedded-asset-block>
+                        <size>
+                            <min>0</min>
+                            <max>3</max>
+                        </size>
+                    </embedded-asset-block>
+                    <asset-hyperlink>
+                        <size>
+                            <min>1</min>
+                            <max>100</max>
+                        </size>
+                    </asset-hyperlink>
+                </nodes>
+            </validations>
+        </richTextField>
+        <symbolField>
+            <id>shortLabel</id>
+            <name>Short label</name>
+            <validations>
+                <unique />
+            </validations>
+        </symbolField>
+        <textField>
+            <id>longNotes</id>
+            <name>Long notes</name>
+        </textField>
+        <symbolArrayField localized="true">
+            <id>shortTags</id>
+            <name>Short tags</name>
+            <validations>
+                <size>
+                    <min>1</min>
+                    <max>4</max>
+                </size>
+            </validations>
+            <itemValidations>
+                <size>
+                    <min>2</min>
+                    <max>12</max>
+                </size>
+            </itemValidations>
+        </symbolArrayField>
+        <integerField>
+            <id>wholeScore</id>
+            <name>Whole score</name>
+            <validations>
+                <range>
+                    <message>Whole score must be greater or equal than minimum</message>
+                    <min>0</min>
+                </range>
+            </validations>
+        </integerField>
+        <numberField>
+            <id>decimalScore</id>
+            <name>Decimal score</name>
+            <validations>
+                <range>
+                    <min>0.25</min>
+                    <max>9.75</max>
+                </range>
+                <allowedValues>
+                    <value>1</value>
+                    <value>2</value>
+                    <value>3</value>
+                    <value>-3</value>
+                </allowedValues>
+            </validations>
+        </numberField>
+        <dateField>
+            <id>sampleDate</id>
+            <name>Sample date</name>
+            <validations>
+                <dateRange>
+                    <min>2026-11-01T00:30:12+00:00</min>
+                </dateRange>
+            </validations>
+        </dateField>
+        <locationField>
+            <id>sampleLocation</id>
+            <name>Sample location</name>
+        </locationField>
+        <assetField>
+            <id>coverAsset</id>
+            <name>Cover asset</name>
+            <validations>
+                <linkMimetypeGroup>
+                    <message>MIMETYPE NOT ALLOWED!</message>
+                    <mimetype>attachment</mimetype>
+                    <mimetype>plaintext</mimetype>
+                    <mimetype>image</mimetype>
+                    <mimetype>audio</mimetype>
+                    <mimetype>video</mimetype>
+                    <mimetype>richtext</mimetype>
+                    <mimetype>presentation</mimetype>
+                    <mimetype>spreadsheet</mimetype>
+                    <mimetype>pdfdocument</mimetype>
+                    <mimetype>archive</mimetype>
+                    <mimetype>code</mimetype>
+                    <mimetype>markup</mimetype>
+                    <mimetype>message</mimetype>
+                </linkMimetypeGroup>
+            </validations>
+        </assetField>
+        <assetArrayField>
+            <id>galleryAssets</id>
+            <name>Gallery assets</name>
+            <validations>
+                <size>
+                    <min>1</min>
+                    <max>4</max>
+                </size>
+            </validations>
+            <items>
+                <validations>
+                    <linkMimetypeGroup>
+                        <mimetype>image</mimetype>
+                    </linkMimetypeGroup>
+                </validations>
+            </items>
+        </assetArrayField>
+        <booleanField>
+            <id>featuredFlag</id>
+            <name>Featured flag</name>
+            <defaultValues>
+                <value locale="en-US">false</value>
+            </defaultValues>
+        </booleanField>
+        <objectField>
+            <id>extraJson</id>
+            <name>Extra JSON</name>
+        </objectField>
+        <entryField>
+            <id>relatedGame</id>
+            <name>Related game</name>
+            <validations>
+                <linkContentType>
+                    <contentType>game</contentType>
+                </linkContentType>
+            </validations>
+        </entryField>
+        <entryArrayField>
+            <id>relatedGames</id>
+            <name>Related games</name>
+            <validations>
+                <size>
+                    <min>1</min>
+                    <max>3</max>
+                </size>
+            </validations>
+            <items>
+                <validations>
+                    <linkContentType>
+                        <contentType>game</contentType>
+                    </linkContentType>
+                </validations>
+            </items>
+        </entryArrayField>
+        <symbolField>
+            <id>test</id>
+            <name>test</name>
+        </symbolField>
+        <dateField>
+            <id>dateTimeTest</id>
+            <name>DateTimeTest</name>
+            <validations>
+                <dateRange>
+                    <min>2026-11-01T00:00:00</min>
+                </dateRange>
+            </validations>
+        </dateField>
+    </fields>
+</contentType>
