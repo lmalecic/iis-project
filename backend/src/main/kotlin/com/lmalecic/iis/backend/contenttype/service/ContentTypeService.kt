@@ -1,0 +1,11 @@
+package com.lmalecic.iis.backend.contenttype.service
+
+import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
+
+interface ContentTypeService {
+    fun findAll(): List<ContentTypeDto>
+    fun findById(id: String): ContentTypeDto?
+    fun create(dto: ContentTypeDto): ContentTypeDto
+    fun update(dto: ContentTypeDto): ContentTypeDto
+    fun deleteById(id: String): ContentTypeDto?
+}

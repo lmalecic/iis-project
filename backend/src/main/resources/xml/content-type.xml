@@ -183,13 +183,11 @@
                     <max>4</max>
                 </size>
             </validations>
-            <items>
-                <validations>
-                    <linkMimetypeGroup>
-                        <mimetype>image</mimetype>
-                    </linkMimetypeGroup>
-                </validations>
-            </items>
+            <itemValidations>
+                <linkMimetypeGroup>
+                    <mimetype>image</mimetype>
+                </linkMimetypeGroup>
+            </itemValidations>
         </assetArrayField>
         <booleanField>
             <id>featuredFlag</id>
@@ -220,13 +218,11 @@
                     <max>3</max>
                 </size>
             </validations>
-            <items>
-                <validations>
-                    <linkContentType>
-                        <contentType>game</contentType>
-                    </linkContentType>
-                </validations>
-            </items>
+            <itemValidations>
+                <linkContentType>
+                    <contentType>game</contentType>
+                </linkContentType>
+            </itemValidations>
         </entryArrayField>
         <symbolField>
             <id>test</id>

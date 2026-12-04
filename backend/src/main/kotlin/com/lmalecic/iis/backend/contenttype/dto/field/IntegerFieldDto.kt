@@ -1,0 +1,29 @@
+package com.lmalecic.iis.backend.contenttype.dto.field
+
+import com.fasterxml.jackson.annotation.JsonInclude
+import com.fasterxml.jackson.annotation.JsonTypeName
+import com.lmalecic.iis.backend.contenttype.dto.IntegerAllowedValuesRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.IntegerDefaultValuesDto
+import com.lmalecic.iis.backend.contenttype.dto.RangeRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.UniqueRuleDto
+import jakarta.xml.bind.annotation.XmlAccessType
+import jakarta.xml.bind.annotation.XmlAccessorType
+import jakarta.xml.bind.annotation.XmlRootElement
+import jakarta.xml.bind.annotation.XmlType
+
+@JsonTypeName("integer")
+@XmlRootElement(name = "integerField")
+@XmlAccessorType(XmlAccessType.FIELD)
+@XmlType(propOrder = ["defaultValues", "validations"])
+class IntegerFieldDto : FieldDto() {
+    var defaultValues: IntegerDefaultValuesDto? = null
+    var validations: IntegerValidationsDto? = null
+}
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+@XmlAccessorType(XmlAccessType.FIELD)
+data class IntegerValidationsDto(
+    var unique: UniqueRuleDto? = null,
+    var range: RangeRuleDto? = null,
+    var allowedValues: IntegerAllowedValuesRuleDto? = null
+)

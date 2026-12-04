@@ -67,15 +67,10 @@ class SymbolArrayLocaleDefaults(
         cascade = [CascadeType.ALL],
         orphanRemoval = true,
     )
-    var values: MutableSet<SymbolArrayDefaultValue> = linkedSetOf()
+    var values: MutableList<SymbolArrayDefaultValue> = mutableListOf()
 }
 
 @Entity
-@Table(
-    uniqueConstraints = [
-        UniqueConstraint(columnNames = ["locale_defaults_id", "default_value"]),
-    ],
-)
 class SymbolArrayDefaultValue(
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(nullable = false)

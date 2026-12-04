@@ -1,6 +1,5 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.rule
 
-import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.RichTextField
 import jakarta.persistence.CascadeType
 import jakarta.persistence.CheckConstraint

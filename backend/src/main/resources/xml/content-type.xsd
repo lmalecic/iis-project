@@ -373,13 +373,7 @@
         <xs:sequence>
             <xs:group ref="commonFieldElements"/>
             <xs:element name="validations" type="arrayValidations" minOccurs="0"/>
-            <xs:element name="items" minOccurs="0">
-                <xs:complexType>
-                    <xs:sequence>
-                        <xs:element name="validations" type="entryValidations"/>
-                    </xs:sequence>
-                </xs:complexType>
-            </xs:element>
+            <xs:element name="itemValidations" type="entryValidations" minOccurs="0"/>
         </xs:sequence>
         <xs:attributeGroup ref="commonFieldAttributes"/>
     </xs:complexType>
@@ -388,13 +382,7 @@
         <xs:sequence>
             <xs:group ref="commonFieldElements"/>
             <xs:element name="validations" type="arrayValidations" minOccurs="0"/>
-            <xs:element name="items" minOccurs="0">
-                <xs:complexType>
-                    <xs:sequence>
-                        <xs:element name="validations" type="assetValidations"/>
-                    </xs:sequence>
-                </xs:complexType>
-            </xs:element>
+            <xs:element name="itemValidations" type="assetValidations" minOccurs="0"/>
         </xs:sequence>
         <xs:attributeGroup ref="commonFieldAttributes"/>
     </xs:complexType>
