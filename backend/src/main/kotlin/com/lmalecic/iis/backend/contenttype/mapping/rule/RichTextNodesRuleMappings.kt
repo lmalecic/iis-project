@@ -1,8 +1,8 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.RichTextAssetNodeRestrictionDto
-import com.lmalecic.iis.backend.contenttype.dto.RichTextEntryNodeRestrictionDto
-import com.lmalecic.iis.backend.contenttype.dto.RichTextNodesRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.RichTextAssetNodeRestrictionDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.RichTextEntryNodeRestrictionDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.RichTextNodesRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextAssetNodeRestriction
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextEntryNodeRestriction
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextNodesRule

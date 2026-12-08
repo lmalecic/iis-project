@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.RangeRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.RangeRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RangeRule
 
 fun RangeRule.toDto() = RangeRuleDto(

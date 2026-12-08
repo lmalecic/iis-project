@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.SizeRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.SizeRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.ArraySizeRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextNodeSize
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SizeRule

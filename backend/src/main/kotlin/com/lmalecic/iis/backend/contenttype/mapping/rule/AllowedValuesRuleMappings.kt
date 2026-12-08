@@ -1,8 +1,8 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.IntegerAllowedValuesRuleDto
-import com.lmalecic.iis.backend.contenttype.dto.NumberAllowedValuesRuleDto
-import com.lmalecic.iis.backend.contenttype.dto.StringAllowedValuesRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.IntegerAllowedValuesRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.NumberAllowedValuesRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.StringAllowedValuesRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.IntegerAllowedValuesRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.NumberAllowedValuesRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SymbolAllowedValuesRule

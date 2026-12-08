@@ -1,9 +1,8 @@
 package com.lmalecic.iis.backend.contenttype.dto.field
 
-import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonTypeName
-import com.lmalecic.iis.backend.contenttype.dto.DateDefaultValuesDto
-import com.lmalecic.iis.backend.contenttype.dto.DateRangeRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.defaultValues.DateDefaultValuesDto
+import com.lmalecic.iis.backend.contenttype.dto.validations.DateValidationsDto
 import jakarta.xml.bind.annotation.XmlAccessType
 import jakarta.xml.bind.annotation.XmlAccessorType
 import jakarta.xml.bind.annotation.XmlRootElement
@@ -23,9 +22,3 @@ class DateFieldDto(
     var defaultValues: DateDefaultValuesDto? = null,
     var validations: DateValidationsDto? = null,
 ) : FieldDto(id, name, required, localized, disabled, omitted)
-
-@JsonInclude(JsonInclude.Include.NON_NULL)
-@XmlAccessorType(XmlAccessType.FIELD)
-data class DateValidationsDto(
-    var dateRange: DateRangeRuleDto? = null,
-)

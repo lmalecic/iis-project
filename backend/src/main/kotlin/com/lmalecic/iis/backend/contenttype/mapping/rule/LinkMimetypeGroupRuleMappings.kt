@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.LinkMimetypeGroupRuleDto
+import com.lmalecic.iis.backend.contenttype.dto.rule.LinkMimetypeGroupRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.LinkMimetypeGroupRule
 
 fun LinkMimetypeGroupRule.toDto() = LinkMimetypeGroupRuleDto(
