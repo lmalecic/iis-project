@@ -14,25 +14,21 @@ fun ContentType.toDto() = ContentTypeDto(
     fields = this.fields.mapTo(mutableListOf(), Field::toDto)
 )
 
-fun ContentTypeDto.toEntity(): ContentType {
-    val contentType = ContentType(
-        id = this.id,
-        name = this.name,
-        description = this.description,
-    )
+fun ContentTypeDto.toEntity() = ContentType(
+    id = this.id,
+    name = this.name,
+    description = this.description,
+).apply {
+    this@toEntity.fields.forEach { fieldDto ->
+        val field = fieldDto.toEntity(this)
+        this.fields.add(field)
 
-    this.fields.forEach { fieldDto ->
-        val field = fieldDto.toEntity(contentType)
-        contentType.fields.add(field)
-
-        if (field.identifier == this.displayField) {
-            contentType.displayField = field
+        if (field.identifier == this@toEntity.displayField) {
+            this.displayField = field
         }
     }
 
-    require(this.displayField == null || contentType.displayField != null) {
-        "Invalid display field on content type '${this.id}'; field '${this.displayField}' does not exist in the content type."
+    require(this@toEntity.displayField == null || this.displayField != null) {
+        "Invalid display field on content type '${this@toEntity.id}'; field '${this@toEntity.displayField}' does not exist in the content type."
     }
-
-    return contentType
 }

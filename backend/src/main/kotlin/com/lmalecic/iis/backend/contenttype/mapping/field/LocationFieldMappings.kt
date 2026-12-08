@@ -13,6 +13,8 @@ fun LocationField.toDto() = LocationFieldDto(
     omitted = this.omitted,
 )
 
-fun LocationFieldDto.toEntity(contentType: ContentType): LocationField {
-    TODO("Not yet implemented")
-}
+fun LocationFieldDto.toEntity(contentType: ContentType) = LocationField(
+    contentType = contentType,
+    identifier = this.id,
+    name = this.name,
+).applyFieldProperties(this)

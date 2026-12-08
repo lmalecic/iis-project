@@ -12,6 +12,7 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -48,6 +49,7 @@ class ContentTypeRestClient(
     }
 }
 
+@Serializable
 data class ContentTypeSummary(
     val id: String,
     val name: String,

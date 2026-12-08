@@ -32,6 +32,13 @@ import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolArray
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolField
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.TextField
 
+fun <T : Field, R : FieldDto> T.applyFieldProperties(dto: R) = this.apply {
+    required = dto.required
+    localized = dto.localized
+    disabled = dto.disabled
+    omitted = dto.omitted
+}
+
 fun Field.toDto(): FieldDto = when (this) {
     is SymbolField -> toDto()
     is TextField -> toDto()

@@ -1,0 +1,12 @@
+{
+  "id": "jsonImport",
+  "name": "Json Import Test",
+  "displayField": "integer",
+  "fields": [
+    {
+      "id": "integer",
+      "name": "Integer Field",
+      "type": "integer"
+    }
+  ]
+}

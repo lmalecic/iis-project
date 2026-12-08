@@ -2,7 +2,9 @@ package com.lmalecic.iis.backend.contenttype.mapping.field
 
 import com.lmalecic.iis.backend.contenttype.dto.field.SymbolFieldDto
 import com.lmalecic.iis.backend.contenttype.mapping.defaultValues.toDefaultValuesDto
+import com.lmalecic.iis.backend.contenttype.mapping.defaultValues.toEntity
 import com.lmalecic.iis.backend.contenttype.mapping.validations.toDto
+import com.lmalecic.iis.backend.contenttype.mapping.validations.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolField
 
@@ -17,6 +19,14 @@ fun SymbolField.toDto() = SymbolFieldDto(
     validations = this.validations?.toDto()
 )
 
-fun SymbolFieldDto.toEntity(contentType: ContentType): SymbolField {
-    TODO("Not yet implemented")
+fun SymbolFieldDto.toEntity(contentType: ContentType) = SymbolField(
+    contentType = contentType,
+    identifier = this.id,
+    name = this.name,
+).applyFieldProperties(this).apply {
+    validations = this@toEntity.validations?.toEntity(this)
+
+    this@toEntity.defaultValues?.let {
+        defaultValueByLocale = it.toEntity()
+    }
 }

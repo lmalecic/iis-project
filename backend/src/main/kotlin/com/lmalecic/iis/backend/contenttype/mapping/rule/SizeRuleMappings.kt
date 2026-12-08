@@ -1,6 +1,8 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
 import com.lmalecic.iis.backend.contenttype.dto.rule.SizeRuleDto
+import com.lmalecic.iis.backend.contenttype.persistence.entity.field.ArrayField
+import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.ArraySizeRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextNodeSize
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SizeRule
@@ -11,9 +13,12 @@ fun SizeRule.toDto() = SizeRuleDto(
     message = this.message
 )
 
-fun SizeRuleDto.toEntity(): SizeRule {
-    TODO("Not yet implemented")
-}
+fun SizeRuleDto.toEntity(field: Field) = SizeRule(
+    field = field,
+    min = this.min,
+    max = this.max,
+    message = this.message,
+)
 
 fun ArraySizeRule.toDto() = SizeRuleDto(
     min = this.min,
@@ -21,9 +26,12 @@ fun ArraySizeRule.toDto() = SizeRuleDto(
     message = this.message
 )
 
-fun SizeRuleDto.toArrayEntity(): ArraySizeRule {
-    TODO("Not yet implemented")
-}
+fun SizeRuleDto.toArrayEntity(arrayField: ArrayField) = ArraySizeRule(
+    field = arrayField,
+    min = this.min,
+    max = this.max,
+    message = this.message,
+)
 
 fun RichTextNodeSize.toDto() = SizeRuleDto(
     min = this.min,
@@ -31,6 +39,8 @@ fun RichTextNodeSize.toDto() = SizeRuleDto(
     message = this.message
 )
 
-fun SizeRuleDto.toRichTextEntity(): RichTextNodeSize {
-    TODO("Not yet implemented")
-}
+fun SizeRuleDto.toRichTextEntity() = RichTextNodeSize(
+    min = this.min,
+    max = this.max,
+    message = this.message
+)
