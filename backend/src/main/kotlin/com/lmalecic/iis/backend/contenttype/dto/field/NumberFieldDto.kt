@@ -15,10 +15,16 @@ import jakarta.xml.bind.annotation.XmlType
 @XmlRootElement(name = "numberField")
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = ["defaultValues", "validations"])
-class NumberFieldDto : FieldDto() {
-    var defaultValues: NumberDefaultValuesDto? = null
-    var validations: NumberValidationsDto? = null
-}
+class NumberFieldDto(
+    id: String = "",
+    name: String = "",
+    required: Boolean = false,
+    localized: Boolean = false,
+    disabled: Boolean = false,
+    omitted: Boolean = false,
+    var defaultValues: NumberDefaultValuesDto? = null,
+    var validations: NumberValidationsDto? = null,
+) : FieldDto(id, name, required, localized, disabled, omitted)
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @XmlAccessorType(XmlAccessType.FIELD)

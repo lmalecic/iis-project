@@ -15,9 +15,15 @@ import jakarta.xml.bind.annotation.XmlType
 @XmlRootElement(name = "richTextField")
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = ["validations"])
-class RichTextFieldDto: FieldDto() {
-    var validations: RichTextValidationsDto? = null
-}
+class RichTextFieldDto(
+    id: String = "",
+    name: String = "",
+    required: Boolean = false,
+    localized: Boolean = false,
+    disabled: Boolean = false,
+    omitted: Boolean = false,
+    var validations: RichTextValidationsDto? = null,
+) : FieldDto(id, name, required, localized, disabled, omitted)
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @XmlAccessorType(XmlAccessType.FIELD)

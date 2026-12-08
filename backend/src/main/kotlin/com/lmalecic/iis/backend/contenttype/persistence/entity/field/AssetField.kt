@@ -4,7 +4,6 @@ import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.AssetFileSizeRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.AssetImageDimensionsRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.LinkMimetypeGroupRule
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SizeRule
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded

@@ -37,6 +37,7 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("jakarta.xml.bind:jakarta.xml.bind-api")
+    implementation("com.networknt:json-schema-validator:3.0.9")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.glassfish.jaxb:jaxb-runtime")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

@@ -2,7 +2,6 @@ package com.lmalecic.iis.backend.contenttype.persistence.entity.field
 
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.LinkContentTypeRule
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SizeRule
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded

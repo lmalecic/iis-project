@@ -1,0 +1,17 @@
+package com.lmalecic.iis.backend.contenttype.mapping.validations
+
+import com.lmalecic.iis.backend.contenttype.dto.field.SymbolValidationsDto
+import com.lmalecic.iis.backend.contenttype.mapping.rule.toDto
+import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolValidations
+
+fun SymbolValidations.toDto() = SymbolValidationsDto(
+    size = this.size?.toDto(),
+    allowedValues = this.allowedValues?.toDto(),
+    unique = this.unique?.toDto(),
+    regex = this.regex?.toDto(),
+    prohibitRegex = this.prohibitRegex?.toDto(),
+)
+
+fun SymbolValidationsDto.toEntity(): SymbolValidations {
+    TODO("Not yet implemented")
+}

@@ -1,4 +1,4 @@
-package com.lmalecic.iis.backend.contenttype.importing.xml
+package com.lmalecic.iis.backend.contenttype.importing.exception
 
 data class ImportValidationError(
     val message: String,

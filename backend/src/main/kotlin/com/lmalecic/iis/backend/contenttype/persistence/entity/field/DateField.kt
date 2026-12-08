@@ -3,9 +3,6 @@ package com.lmalecic.iis.backend.contenttype.persistence.entity.field
 import com.lmalecic.iis.backend.contenttype.persistence.converter.LocaleTagConverter
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.DateRangeRule
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.NumberAllowedValuesRule
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RangeRule
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.UniqueRule
 import jakarta.persistence.CascadeType
 import jakarta.persistence.CollectionTable
 import jakarta.persistence.Column
@@ -17,9 +14,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.MapKeyColumn
 import jakarta.persistence.OneToOne
-import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
-import java.math.BigDecimal
 import java.time.OffsetDateTime
 import java.util.Locale
 

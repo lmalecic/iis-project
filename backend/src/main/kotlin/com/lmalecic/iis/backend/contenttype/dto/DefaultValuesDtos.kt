@@ -106,7 +106,7 @@ class BooleanDefaultValuesDto(
 }
 
 @XmlAccessorType(XmlAccessType.FIELD)
-class SymbolArrayDefaultValuesDto(
+class StringArrayDefaultValuesDto(
     @XmlElement(name = "value")
     var entries: MutableList<LocalizedDefaultEntry> = mutableListOf()
 ) {

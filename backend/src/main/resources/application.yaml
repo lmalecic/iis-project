@@ -25,3 +25,6 @@ logging.level.org.hibernate.sql: DEBUG
 contentful:
   space-id: "${CONTENTFUL_SPACE_ID}"
   token: "${CONTENTFUL_TOKEN}"
+
+app:
+  useContentfulApi: false

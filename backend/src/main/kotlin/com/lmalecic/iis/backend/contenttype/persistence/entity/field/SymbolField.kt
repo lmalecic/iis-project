@@ -18,7 +18,6 @@ import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.MapKeyColumn
 import jakarta.persistence.OneToOne
-import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import java.util.Locale
 

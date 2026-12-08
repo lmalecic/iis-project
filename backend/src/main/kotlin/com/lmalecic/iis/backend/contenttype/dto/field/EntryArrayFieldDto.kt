@@ -11,7 +11,13 @@ import jakarta.xml.bind.annotation.XmlType
 @XmlRootElement(name = "entryArrayField")
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = ["validations", "itemValidations"])
-class EntryArrayFieldDto: FieldDto() {
-    var validations: ArrayValidationsDto? = null
-    var itemValidations: EntryValidationsDto? = null
-}
+class EntryArrayFieldDto(
+    id: String = "",
+    name: String = "",
+    required: Boolean = false,
+    localized: Boolean = false,
+    disabled: Boolean = false,
+    omitted: Boolean = false,
+    var validations: ArrayValidationsDto? = null,
+    var itemValidations: EntryValidationsDto? = null,
+) : FieldDto(id, name, required, localized, disabled, omitted)

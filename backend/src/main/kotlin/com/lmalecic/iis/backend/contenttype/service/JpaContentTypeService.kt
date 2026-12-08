@@ -22,6 +22,9 @@ class JpaContentTypeService(
         TODO("Not yet implemented")
     }
 
+    override fun existsById(id: String): Boolean =
+        repository.existsById(id)
+
     override fun create(dto: ContentTypeDto): ContentTypeDto {
         TODO("Not yet implemented")
     }

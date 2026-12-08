@@ -46,3 +46,5 @@ bin/
 .DS_Store
 /.env
 /backend/src/main/kotlin/com/lmalecic/iis/backend/contenttype/contentful.http
+/data/iis.mv.db
+/data/iis.trace.db

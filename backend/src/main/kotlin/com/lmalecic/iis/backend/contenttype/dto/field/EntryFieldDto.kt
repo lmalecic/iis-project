@@ -10,9 +10,15 @@ import jakarta.xml.bind.annotation.XmlRootElement
 @JsonTypeName("entry")
 @XmlRootElement(name = "entryField")
 @XmlAccessorType(XmlAccessType.FIELD)
-class EntryFieldDto : FieldDto() {
-    var validations: EntryValidationsDto? = null
-}
+class EntryFieldDto(
+    id: String = "",
+    name: String = "",
+    required: Boolean = false,
+    localized: Boolean = false,
+    disabled: Boolean = false,
+    omitted: Boolean = false,
+    var validations: EntryValidationsDto? = null,
+) : FieldDto(id, name, required, localized, disabled, omitted)
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @XmlAccessorType(XmlAccessType.FIELD)

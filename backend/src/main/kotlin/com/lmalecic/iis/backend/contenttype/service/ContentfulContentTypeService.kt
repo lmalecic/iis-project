@@ -22,6 +22,10 @@ class ContentfulContentTypeService(
         TODO("Not yet implemented")
     }
 
+    override fun existsById(id: String): Boolean {
+        TODO("Not yet implemented")
+    }
+
     override fun create(dto: ContentTypeDto): ContentTypeDto {
         TODO("Not yet implemented")
     }

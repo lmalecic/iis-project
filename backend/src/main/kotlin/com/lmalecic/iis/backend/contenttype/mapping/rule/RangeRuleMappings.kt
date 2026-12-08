@@ -1,0 +1,14 @@
+package com.lmalecic.iis.backend.contenttype.mapping.rule
+
+import com.lmalecic.iis.backend.contenttype.dto.RangeRuleDto
+import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RangeRule
+
+fun RangeRule.toDto() = RangeRuleDto(
+    min = this.min,
+    max = this.max,
+    message = this.message
+)
+
+fun RangeRuleDto.toEntity(): RangeRule {
+    TODO("Not yet implemented")
+}

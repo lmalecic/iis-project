@@ -1,5 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.rule
 
+import com.lmalecic.iis.backend.contenttype.dto.ImageDimensionBoundsDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import jakarta.persistence.AttributeOverride
 import jakarta.persistence.AttributeOverrides
@@ -76,4 +77,9 @@ class AssetImageDimensionsRule(
 class ImageDimensionBounds(
     var min: Long? = null,
     var max: Long? = null,
-)
+) {
+    fun toDto(): ImageDimensionBoundsDto = ImageDimensionBoundsDto(
+        min = this.min,
+        max = this.max,
+    )
+}

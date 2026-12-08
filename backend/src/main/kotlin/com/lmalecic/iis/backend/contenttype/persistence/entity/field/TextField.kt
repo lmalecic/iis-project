@@ -5,7 +5,6 @@ import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.ProhibitRegexRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RegexRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SizeRule
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SymbolAllowedValuesRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.TextAllowedValuesRule
 import jakarta.persistence.CascadeType
 import jakarta.persistence.CollectionTable
@@ -18,7 +17,6 @@ import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.MapKeyColumn
 import jakarta.persistence.OneToOne
-import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import java.util.Locale
 

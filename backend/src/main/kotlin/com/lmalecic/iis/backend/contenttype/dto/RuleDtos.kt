@@ -41,7 +41,7 @@ data class SizeRuleDto(
 @XmlType(propOrder = ["message", "values"])
 data class StringAllowedValuesRuleDto(
     @XmlElement(name = "value")
-    var values: MutableList<String> = mutableListOf(),
+    var values: MutableSet<String> = mutableSetOf(),
     var message: String? = null,
 )
 
@@ -50,7 +50,7 @@ data class StringAllowedValuesRuleDto(
 @XmlType(propOrder = ["message", "values"])
 data class IntegerAllowedValuesRuleDto(
     @XmlElement(name = "value")
-    var values: MutableList<Long> = mutableListOf(),
+    var values: MutableSet<Long> = mutableSetOf(),
     var message: String? = null,
 )
 
@@ -59,7 +59,7 @@ data class IntegerAllowedValuesRuleDto(
 @XmlType(propOrder = ["message", "values"])
 data class NumberAllowedValuesRuleDto(
     @XmlElement(name = "value")
-    var values: MutableList<BigDecimal> = mutableListOf(),
+    var values: MutableSet<BigDecimal> = mutableSetOf(),
     var message: String? = null,
 )
 
@@ -112,7 +112,7 @@ data class DateRangeRuleDto(
 data class LinkContentTypeRuleDto(
     @JsonProperty("contentTypes")
     @XmlElement(name = "contentType")
-    var contentTypeIds: MutableList<String> = mutableListOf(),
+    var contentTypeIds: MutableSet<String> = mutableSetOf(),
     var message: String? = null,
 )
 

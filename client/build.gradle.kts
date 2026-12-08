@@ -26,6 +26,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     implementation("io.github.vinceglb:filekit-dialogs-compose:0.17.1")
     implementation("net.java.dev.jna:jna:5.19.1")
+    implementation(ktorLibs.client.core)
+    implementation(ktorLibs.client.cio)
+    implementation(ktorLibs.client.contentNegotiation)
+    implementation(ktorLibs.serialization.kotlinx.json)
 }
 
 application {

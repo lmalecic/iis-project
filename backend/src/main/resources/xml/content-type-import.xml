@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<contentType xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:noNamespaceSchemaLocation="content-type.xsd">
+    <id>importTest</id>
+    <name>Import Test</name>
+    <displayField>symbol</displayField>
+    <fields>
+        <symbolField>
+            <id>symbol</id>
+            <name>Symbol Field</name>
+        </symbolField>
+        <integerField>
+            <id>integer</id>
+            <name>Integer Field</name>
+        </integerField>
+    </fields>
+</contentType>

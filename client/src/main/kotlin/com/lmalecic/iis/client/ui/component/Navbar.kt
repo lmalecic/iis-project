@@ -55,7 +55,11 @@ fun Navbar(
                         },
                     ),
                 )
-                if (destination != Destination.entries.last()) Text("//")
+                if (destination != Destination.entries.last())
+                    Text(
+                        value = "//",
+                        textStyle = TextStyle.Dim
+                    )
             }
         }
     }

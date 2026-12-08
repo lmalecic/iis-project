@@ -2,6 +2,8 @@ package com.lmalecic.iis.backend.contenttype.importing.xml
 
 import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
 import com.lmalecic.iis.backend.contenttype.dto.field.FieldDto
+import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationError
+import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
 import jakarta.xml.bind.JAXBContext
 import jakarta.xml.bind.UnmarshalException
 import jakarta.xml.bind.ValidationEvent
@@ -30,7 +32,7 @@ class ContentTypeXmlReader {
             setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
         }.newSchema(ClassPathResource("xml/content-type.xsd").url)
 
-    fun read(bytes: ByteArray): ContentTypeDto {
+    fun readAndValidate(bytes: ByteArray): ContentTypeDto {
         val reader = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)

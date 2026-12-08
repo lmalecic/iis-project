@@ -1,10 +1,12 @@
 package com.lmalecic.iis.client.ui.screen
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.jakewharton.mosaic.focus.focusGroup
 import com.jakewharton.mosaic.focus.focusTrap
@@ -19,6 +21,7 @@ import com.jakewharton.mosaic.ui.Row
 import com.jakewharton.mosaic.ui.Text
 import com.jakewharton.mosaic.ui.TextStyle
 import com.jakewharton.mosaic.ui.wrapped
+import com.lmalecic.iis.client.ContentTypeRestClient
 import com.lmalecic.iis.client.ui.component.BorderedTitledBox
 import com.lmalecic.iis.client.ui.component.TextButton
 import com.lmalecic.iis.client.ui.focus.FocusAxis
@@ -31,7 +34,11 @@ import com.lmalecic.iis.client.ui.theme.AppTheme
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
+import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -76,6 +83,14 @@ fun ImportScreen() {
         }
     }
 
+    val contentTypeRestClient = remember { ContentTypeRestClient() }
+    DisposableEffect(contentTypeRestClient) {
+        onDispose { contentTypeRestClient.close() }
+    }
+
+    val importScope = rememberCoroutineScope()
+    var importing by remember { mutableStateOf(false) }
+
     ImportScreenContent(
         selectedPath = selectedFile?.path,
         preview = previewText ?: when {
@@ -93,6 +108,30 @@ fun ImportScreen() {
                 launcher.launch()
             }
         },
+        onConfirm = {
+            val file = selectedFile ?: return@ImportScreenContent
+            if (importing || pickerOpen) return@ImportScreenContent
+
+            importing = true
+
+            importScope.launch {
+                try {
+                    val imported = contentTypeRestClient.importFile(file)
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (exception: ClientRequestException) {
+                    error = when (exception.response.status) {
+                        HttpStatusCode.BadRequest -> "The server rejected the import file."
+                        HttpStatusCode.Conflict -> "That content type already exists."
+                        else -> "Import failed (HTTP ${exception.response.status.value})."
+                    }
+                } catch (e: Exception) {
+                    error = "Could not complete the import." + "\n${e.message}"
+                } finally {
+                    importing = false
+                }
+            }
+        }
     )
 }
 
@@ -104,6 +143,7 @@ internal fun ImportScreenContent(
     pickerOpen: Boolean,
     error: String?,
     onChooseFile: () -> Unit,
+    onConfirm: () -> Unit,
 ) {
     val panes = rememberFocusNavigation(FocusAxis.Horizontal)
 
@@ -145,7 +185,7 @@ internal fun ImportScreenContent(
                                 TextButton(
                                     text = "Confirm",
                                     focusOrder = 1,
-                                    onClick = {},
+                                    onClick = onConfirm,
                                 )
                             }
                         }

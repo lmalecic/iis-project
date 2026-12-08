@@ -12,22 +12,22 @@ import jakarta.xml.bind.annotation.XmlType
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(propOrder = ["id", "name"])
-sealed class FieldDto {
+sealed class FieldDto(
     @XmlElement(required = true)
-    val id: String = ""
+    val id: String = "",
 
     @XmlElement(required = true)
-    val name: String = ""
+    val name: String = "",
 
     @XmlAttribute
-    val required: Boolean = false
+    val required: Boolean = false,
 
     @XmlAttribute
-    val localized: Boolean = false
+    val localized: Boolean = false,
 
     @XmlAttribute
-    val disabled: Boolean = false
+    val disabled: Boolean = false,
 
     @XmlAttribute
-    val omitted: Boolean = false
-}
+    val omitted: Boolean = false,
+)

@@ -9,6 +9,12 @@ import jakarta.xml.bind.annotation.XmlRootElement
 @JsonTypeName("boolean")
 @XmlRootElement(name = "booleanField")
 @XmlAccessorType(XmlAccessType.FIELD)
-class BooleanFieldDto : FieldDto() {
-    var defaultValues: BooleanDefaultValuesDto? = null
-}
+class BooleanFieldDto(
+    id: String = "",
+    name: String = "",
+    required: Boolean = false,
+    localized: Boolean = false,
+    disabled: Boolean = false,
+    omitted: Boolean = false,
+    var defaultValues: BooleanDefaultValuesDto? = null,
+) : FieldDto(id, name, required, localized, disabled, omitted)
