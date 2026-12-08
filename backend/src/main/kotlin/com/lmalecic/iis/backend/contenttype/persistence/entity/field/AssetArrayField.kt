@@ -10,7 +10,6 @@ class AssetArrayField(
     contentType: ContentType,
     identifier: String,
     name: String,
-) : ArrayField(contentType, identifier, name) {
     @Embedded
     var itemValidations: AssetValidations? = null
-}
+) : ArrayField(contentType, identifier, name)

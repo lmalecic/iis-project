@@ -15,6 +15,6 @@ fun ObjectField.toDto() = ObjectFieldDto(
     validations = this.validations?.toDto()
 )
 
-fun ObjectFieldDto.toEntity(contentType: ContentType, order: Int): ObjectField {
+fun ObjectFieldDto.toEntity(contentType: ContentType): ObjectField {
     TODO("Not yet implemented")
 }

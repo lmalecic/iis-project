@@ -15,6 +15,6 @@ fun BooleanField.toDto() = BooleanFieldDto(
     defaultValues = this.defaultValueByLocale.toDefaultValuesDto()
 )
 
-fun BooleanFieldDto.toEntity(contentType: ContentType, order: Int): BooleanField {
+fun BooleanFieldDto.toEntity(contentType: ContentType): BooleanField {
     TODO("Not yet implemented")
 }

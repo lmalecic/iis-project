@@ -38,9 +38,6 @@ abstract class Field(
         protected set
 
     @Column(nullable = false)
-    var order: Int = 0
-
-    @Column(nullable = false)
     @ColumnDefault("false")
     var required: Boolean = false
 
@@ -55,6 +52,4 @@ abstract class Field(
     @Column(nullable = false)
     @ColumnDefault("false")
     var omitted: Boolean = false
-
-    var deleted: Boolean? = null
 }

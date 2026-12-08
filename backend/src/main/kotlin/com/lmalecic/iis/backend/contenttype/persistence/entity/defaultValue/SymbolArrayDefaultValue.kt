@@ -18,9 +18,6 @@ class SymbolArrayDefaultValue(
 
     @Column(name = "default_value", nullable = false, length = 256)
     var value: String,
-
-    @Column(nullable = false)
-    var order: Int,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

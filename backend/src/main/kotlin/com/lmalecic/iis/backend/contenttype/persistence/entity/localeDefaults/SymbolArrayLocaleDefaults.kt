@@ -14,6 +14,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
+import jakarta.persistence.OrderColumn
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import java.util.Locale
@@ -43,5 +44,6 @@ class SymbolArrayLocaleDefaults(
         cascade = [CascadeType.ALL],
         orphanRemoval = true,
     )
+    @OrderColumn(name = "position")
     var values: MutableList<SymbolArrayDefaultValue> = mutableListOf()
 }

@@ -16,6 +16,6 @@ fun EntryArrayField.toDto() = EntryArrayFieldDto(
     itemValidations = this.itemValidations?.toDto(),
 )
 
-fun EntryArrayFieldDto.toEntity(contentType: ContentType, order: Int): EntryArrayField {
+fun EntryArrayFieldDto.toEntity(contentType: ContentType): EntryArrayField {
     TODO("Not yet implemented")
 }

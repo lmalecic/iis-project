@@ -6,10 +6,9 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.Id
-import jakarta.persistence.MapKey
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OneToOne
-import jakarta.persistence.OrderBy
+import jakarta.persistence.OrderColumn
 
 @Entity
 class ContentType(
@@ -30,7 +29,6 @@ class ContentType(
         cascade = [CascadeType.ALL],
         orphanRemoval = true
     )
-    @MapKey(name = "identifier")
-    @OrderBy("order ASC")
-    var fields: MutableMap<String, Field> = linkedMapOf()
+    @OrderColumn(name = "position")
+    var fields: MutableList<Field> = mutableListOf()
 }

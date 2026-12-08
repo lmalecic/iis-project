@@ -15,6 +15,6 @@ fun RichTextField.toDto() = RichTextFieldDto(
     validations = this.validations?.toDto()
 )
 
-fun RichTextFieldDto.toEntity(contentType: ContentType, order: Int): RichTextField {
+fun RichTextFieldDto.toEntity(contentType: ContentType): RichTextField {
     TODO("Not yet implemented")
 }

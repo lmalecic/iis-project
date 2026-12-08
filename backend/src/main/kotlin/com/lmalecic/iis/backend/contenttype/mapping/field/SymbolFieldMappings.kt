@@ -17,6 +17,6 @@ fun SymbolField.toDto() = SymbolFieldDto(
     validations = this.validations?.toDto()
 )
 
-fun SymbolFieldDto.toEntity(contentType: ContentType, order: Int): SymbolField {
+fun SymbolFieldDto.toEntity(contentType: ContentType): SymbolField {
     TODO("Not yet implemented")
 }

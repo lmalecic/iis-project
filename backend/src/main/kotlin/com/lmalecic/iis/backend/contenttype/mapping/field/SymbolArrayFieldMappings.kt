@@ -18,6 +18,6 @@ fun SymbolArrayField.toDto() = SymbolArrayFieldDto(
     itemValidations = this.itemValidations?.toDto(),
 )
 
-fun SymbolArrayFieldDto.toEntity(contentType: ContentType, order: Int): SymbolArrayField {
+fun SymbolArrayFieldDto.toEntity(contentType: ContentType): SymbolArrayField {
     TODO("Not yet implemented")
 }

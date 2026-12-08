@@ -17,6 +17,6 @@ fun IntegerField.toDto() = IntegerFieldDto(
     validations = this.validations?.toDto()
 )
 
-fun IntegerFieldDto.toEntity(contentType: ContentType, order: Int): IntegerField {
+fun IntegerFieldDto.toEntity(contentType: ContentType): IntegerField {
     TODO("Not yet implemented")
 }

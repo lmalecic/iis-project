@@ -16,6 +16,6 @@ fun AssetArrayField.toDto() = AssetArrayFieldDto(
     itemValidations = this.itemValidations?.toDto(),
 )
 
-fun AssetArrayFieldDto.toEntity(contentType: ContentType, order: Int): AssetArrayField {
+fun AssetArrayFieldDto.toEntity(contentType: ContentType): AssetArrayField {
     TODO("Not yet implemented")
 }
