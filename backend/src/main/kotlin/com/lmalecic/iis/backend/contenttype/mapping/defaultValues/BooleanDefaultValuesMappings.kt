@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.defaultValues
 
-import com.lmalecic.iis.backend.contenttype.dto.BooleanDefaultValuesDto
+import com.lmalecic.iis.backend.contenttype.dto.defaultValues.BooleanDefaultValuesDto
 import com.lmalecic.iis.backend.contenttype.mapping.mapKeysToString
 import java.util.Locale
 

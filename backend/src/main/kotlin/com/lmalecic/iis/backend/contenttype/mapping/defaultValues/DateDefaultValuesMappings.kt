@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.defaultValues
 
-import com.lmalecic.iis.backend.contenttype.dto.DateDefaultValuesDto
+import com.lmalecic.iis.backend.contenttype.dto.defaultValues.DateDefaultValuesDto
 import com.lmalecic.iis.backend.contenttype.mapping.mapKeysToString
 import java.time.OffsetDateTime
 import java.util.Locale
