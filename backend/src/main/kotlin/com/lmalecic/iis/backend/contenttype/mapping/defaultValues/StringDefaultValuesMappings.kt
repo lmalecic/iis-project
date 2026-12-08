@@ -12,7 +12,7 @@ fun MutableMap<Locale, String>.toDefaultValuesDto() = takeIf { it.isNotEmpty() }
 fun MutableMap<Locale, SymbolArrayLocaleDefaults>.toDefaultValuesDto() =
     takeIf { it.isNotEmpty() }
         ?.entries?.associate { (locale, defaults) ->
-            locale.toLanguageTag() to defaults.values.sortedBy { it.order }.map { it.value }
+            locale.toLanguageTag() to defaults.values.map { it.value }
         }?.let {
             StringArrayDefaultValuesDto(it)
         }
