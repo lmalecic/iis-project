@@ -1,6 +1,7 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.field
 
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
+import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.EntryValidations
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 

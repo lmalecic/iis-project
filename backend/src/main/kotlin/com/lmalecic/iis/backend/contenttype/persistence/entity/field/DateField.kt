@@ -2,18 +2,15 @@ package com.lmalecic.iis.backend.contenttype.persistence.entity.field
 
 import com.lmalecic.iis.backend.contenttype.persistence.converter.LocaleTagConverter
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.DateRangeRule
-import jakarta.persistence.CascadeType
+import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.DateValidations
 import jakarta.persistence.CollectionTable
 import jakarta.persistence.Column
 import jakarta.persistence.Convert
 import jakarta.persistence.ElementCollection
-import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.MapKeyColumn
-import jakarta.persistence.OneToOne
 import jakarta.persistence.UniqueConstraint
 import java.time.OffsetDateTime
 import java.util.Locale
@@ -41,13 +38,3 @@ class DateField(
     @Column(name = "default_value", nullable = false)
     var defaultValueByLocale: MutableMap<Locale, OffsetDateTime> = linkedMapOf()
 }
-
-@Embeddable
-class DateValidations(
-    @OneToOne(
-        mappedBy = "field",
-        cascade = [CascadeType.ALL],
-        orphanRemoval = true,
-    )
-    var dateRange: DateRangeRule? = null,
-)

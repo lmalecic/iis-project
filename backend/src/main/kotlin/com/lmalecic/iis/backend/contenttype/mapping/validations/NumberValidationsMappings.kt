@@ -2,7 +2,7 @@ package com.lmalecic.iis.backend.contenttype.mapping.validations
 
 import com.lmalecic.iis.backend.contenttype.dto.validations.NumberValidationsDto
 import com.lmalecic.iis.backend.contenttype.mapping.rule.toDto
-import com.lmalecic.iis.backend.contenttype.persistence.entity.field.NumberValidations
+import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.NumberValidations
 
 fun NumberValidations.toDto() = NumberValidationsDto(
     unique = this.unique?.toDto(),
