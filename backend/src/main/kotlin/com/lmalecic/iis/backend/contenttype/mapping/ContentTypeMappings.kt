@@ -7,7 +7,7 @@ import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import kotlin.collections.forEachIndexed
 
-fun ContentType.toDto(): ContentTypeDto = ContentTypeDto(
+fun ContentType.toDto() = ContentTypeDto(
     id = this.id,
     name = this.name,
     description = this.description,
