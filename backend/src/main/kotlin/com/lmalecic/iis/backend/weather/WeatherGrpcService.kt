@@ -24,9 +24,8 @@ class WeatherGrpcService(
             val observations = this.weatherService.getTemperatures(request.cityQuery)
 
             GetTemperaturesResponse.newBuilder()
-                .addAllObservations(observations.map {
-                    it.toProto()
-                }).build()
+                .addAllObservations(observations.map { it.toProto() })
+                .build()
         } catch (exception: DhmzException) {
             this.logger.warn("DHMZ lookup failed", exception)
 
@@ -64,9 +63,12 @@ class WeatherGrpcService(
         val builder = TemperatureObservation.newBuilder()
             .setCityName(this.cityName)
 
-        this.temperatureCelsius?.let { temperature ->
-            builder.setTemperatureCelsius(temperature)
-        }
+        this.temperature?.let { builder.setTemperature(it) }
+        this.humidity?.let { builder.setHumidity(it) }
+        this.airPressure?.let { builder.setAirPressure(it) }
+        this.windDirection?.let { builder.setWindDirection(it) }
+        this.windSpeed?.let { builder.setWindSpeed(it) }
+        this.weather?.let { builder.setWeather(it) }
 
         return builder.build()
     }

@@ -58,15 +58,22 @@ class DhmzClient {
 
         return response.cities.map { city ->
             WeatherObservation(
-                cityName = city.name
-                    ?.trim()
+                cityName = city.name?.trim()
                     ?.takeIf { it.isNotEmpty() }
                     ?: throw DhmzException("DHMZ record is missing GradIme"),
-                temperatureCelsius = city.data
-                    ?.temperature
-                    ?.trim()
+                temperature = city.data?.temperature?.trim()
                     ?.toDoubleOrNull()
-                    ?.takeIf { it.isFinite() }
+                    ?.takeIf { it.isFinite() },
+                humidity = city.data?.humidity?.trim()
+                    ?.toIntOrNull(),
+                airPressure = city.data?.airPressure?.trim()
+                    ?.toDoubleOrNull()
+                    ?.takeIf { it.isFinite() },
+                windDirection = city.data?.windDirection?.trim(),
+                windSpeed = city.data?.windSpeed?.trim()
+                    ?.toDoubleOrNull()
+                    ?.takeIf { it.isFinite() },
+                weather = city.data?.weather?.trim()
             )
         }
     }

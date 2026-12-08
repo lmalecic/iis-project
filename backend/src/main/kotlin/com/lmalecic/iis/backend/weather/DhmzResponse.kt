@@ -8,24 +8,36 @@ import jakarta.xml.bind.annotation.XmlRootElement
 @XmlRootElement(name = "Hrvatska")
 @XmlAccessorType(XmlAccessType.FIELD)
 class DhmzResponse {
-
-    @field:XmlElement(name = "Grad")
+    @XmlElement(name = "Grad")
     var cities: MutableList<DhmzCity> = mutableListOf()
 }
 
 @XmlAccessorType(XmlAccessType.FIELD)
 class DhmzCity {
-
-    @field:XmlElement(name = "GradIme")
+    @XmlElement(name = "GradIme")
     var name: String? = null
 
-    @field:XmlElement(name = "Podatci")
+    @XmlElement(name = "Podatci")
     var data: DhmzData? = null
 }
 
 @XmlAccessorType(XmlAccessType.FIELD)
 class DhmzData {
-
-    @field:XmlElement(name = "Temp")
+    @XmlElement(name = "Temp")
     var temperature: String? = null
+
+    @XmlElement(name = "Vlaga")
+    var humidity: String? = null
+
+    @XmlElement(name = "Tlak")
+    var airPressure: String? = null
+
+    @XmlElement(name = "VjetarSmjer")
+    var windDirection: String? = null
+
+    @XmlElement(name = "VjetarBrzina")
+    var windSpeed: String? = null
+
+    @XmlElement(name = "Vrijeme")
+    var weather: String? = null
 }
