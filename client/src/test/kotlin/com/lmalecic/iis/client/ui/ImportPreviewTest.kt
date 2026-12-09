@@ -1,21 +1,30 @@
 package com.lmalecic.iis.client.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.jakewharton.mosaic.layout.height
 import com.jakewharton.mosaic.layout.width
 import com.jakewharton.mosaic.modifier.Modifier
 import com.jakewharton.mosaic.terminal.KeyboardEvent
 import com.jakewharton.mosaic.testing.runMosaicTest
 import com.jakewharton.mosaic.ui.Column
+import com.jakewharton.mosaic.ui.Text
 import com.lmalecic.iis.client.ui.component.TextButton
 import com.lmalecic.iis.client.ui.focus.FocusAxis
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
 import com.lmalecic.iis.client.ui.screen.ImportPreview
 import com.lmalecic.iis.client.ui.theme.AppTheme
+import com.lmalecic.iis.client.ui.viewmodel.ImportViewModel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 
 class ImportPreviewTest {
     @Test
@@ -39,8 +48,14 @@ class ImportPreviewTest {
     }
 
     @Test
-    fun `one focused preview scrolls a multiline text by row and page`() = runTest {
+    fun `one focused preview scrolls by row and page and restores its position`(@TempDir tempDir: Path) = runTest {
         val preview = (1..20).joinToString("\n") { "Line ${it.toString().padStart(2, '0')}" }
+        val file = tempDir.resolve("sample.json").toFile().apply { writeText(preview) }
+        val viewModel = ImportViewModel(this, StandardTestDispatcher(testScheduler)) {}
+        viewModel.selectFile(file)
+        testScheduler.runCurrent()
+        assertEquals(preview, viewModel.previewText)
+        var showPreview by mutableStateOf(true)
 
         runMosaicTest {
             try {
@@ -49,7 +64,15 @@ class ImportPreviewTest {
                         FocusNavigationGroup(rememberFocusNavigation(FocusAxis.Vertical)) {
                             Column(Modifier.height(8)) {
                                 TextButton("Choose a file", onClick = {}, autoFocus = true)
-                                ImportPreview(preview, modifier = Modifier.weight(1f))
+                                if (showPreview) {
+                                    ImportPreview(
+                                        value = viewModel.preview,
+                                        scroll = viewModel.previewScroll,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    Text("Home")
+                                }
                             }
                         }
                     }
@@ -72,6 +95,20 @@ class ImportPreviewTest {
 
                 sendKeyEvent(KeyboardEvent(KeyboardEvent.Up))
                 assertTrue("Line 01" in awaitSnapshot())
+
+                sendKeyEvent(KeyboardEvent(KeyboardEvent.PageDown))
+                val beforeSwitch = awaitSnapshot()
+                val position = viewModel.previewScroll.value
+                assertTrue(position > 0)
+
+                showPreview = false
+                assertTrue("Home" in awaitSnapshot())
+                showPreview = true
+                val restored = awaitSnapshot()
+                assertFalse("Line 01" in restored)
+                assertEquals(beforeSwitch.lines().filter { "Line " in it }, restored.lines().filter { "Line " in it })
+                assertEquals(file, viewModel.selectedFile)
+                assertEquals(position, viewModel.previewScroll.value)
             } finally {
                 cancel()
             }

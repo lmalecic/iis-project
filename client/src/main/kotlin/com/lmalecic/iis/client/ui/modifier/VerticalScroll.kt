@@ -24,10 +24,11 @@ import com.jakewharton.mosaic.ui.unit.constrainWidth
 import com.lmalecic.iis.client.ui.state.ScrollState
 
 /** Scrolls focused descendants into view; overflow indicators overlay the first/last row only when needed. */
-fun Modifier.verticalScroll(state: ScrollState, showOverflow: Boolean = true): Modifier =
-    this.clipToBounds()
-        .then(ScrollRelocationElement(state, showOverflow))
-        .then(ScrollRemeasurementElement(state))
+fun Modifier.verticalScroll(state: ScrollState, showOverflow: Boolean = true): Modifier {
+    val remeasurement = ScrollRemeasurementElement()
+    return this.clipToBounds()
+        .then(ScrollRelocationElement(state, showOverflow, remeasurement))
+        .then(remeasurement)
         .then(OverflowIndicator(state, showOverflow))
         .layout { measurable, constraints ->
             check(constraints.hasBoundedHeight) { "verticalScroll requires a bounded height" }
@@ -39,14 +40,26 @@ fun Modifier.verticalScroll(state: ScrollState, showOverflow: Boolean = true): M
             state.updateBounds(content.height, height)
             layout(width, height) { content.place(0, -state.value) }
         }
-
-private data class ScrollRelocationElement(val state: ScrollState, val showOverflow: Boolean) : ModifierNodeElement<ScrollRelocationNode>() {
-    override fun create() = ScrollRelocationNode(state, showOverflow)
-    override fun update(node: ScrollRelocationNode) { node.state = state; node.showOverflow = showOverflow }
 }
 
-private class ScrollRelocationNode(var state: ScrollState, var showOverflow: Boolean) : Modifier.Node(),
-    BringIntoViewModifierNode, BeyondBoundsLayoutProviderModifierNode {
+private data class ScrollRelocationElement(
+    val state: ScrollState,
+    val showOverflow: Boolean,
+    val remeasurement: ScrollRemeasurementElement,
+) : ModifierNodeElement<ScrollRelocationNode>() {
+    override fun create() = ScrollRelocationNode(state, showOverflow, remeasurement)
+    override fun update(node: ScrollRelocationNode) {
+        node.state = state
+        node.showOverflow = showOverflow
+        node.remeasurement = remeasurement
+    }
+}
+
+private class ScrollRelocationNode(
+    var state: ScrollState,
+    var showOverflow: Boolean,
+    var remeasurement: ScrollRemeasurementElement,
+) : Modifier.Node(), BringIntoViewModifierNode, BeyondBoundsLayoutProviderModifierNode {
     // Every row is already measured. Keeping a provider in the focus tree preserves clipped
     // targets so requestFocus and Tab can discover them and trigger bringIntoView.
     override val beyondBoundsLayout = object : BeyondBoundsLayout {
@@ -81,16 +94,19 @@ private class ScrollRelocationNode(var state: ScrollState, var showOverflow: Boo
                 else -> 0
             }
             if (!state.scrollBy(delta)) break
-            state.remeasurement?.forceRemeasure()
+            remeasurement.handle?.forceRemeasure()
         }
         // Continue relocation through any enclosing scroll viewport.
         bringIntoView { IntRect(IntOffset.Zero, viewport.size) }
     }
 }
 
-private data class ScrollRemeasurementElement(val state: ScrollState) : RemeasurementModifier {
+private class ScrollRemeasurementElement : RemeasurementModifier {
+    var handle: Remeasurement? = null
+        private set
+
     override fun onRemeasurementAvailable(remeasurement: Remeasurement) {
-        state.remeasurement = remeasurement
+        handle = remeasurement
     }
 }
 

@@ -6,12 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.jakewharton.mosaic.layout.Remeasurement
 
 @Stable
 class ScrollState {
-    internal var remeasurement: Remeasurement? = null
-
     var value by mutableIntStateOf(0)
         private set
 

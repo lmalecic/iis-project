@@ -58,6 +58,7 @@ class ImportNavigationTest {
                                         pickerOpen = false,
                                         error = null,
                                         onChooseFile = {},
+                                        onConfirm = {},
                                     )
                                 }
                             }

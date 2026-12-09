@@ -1,13 +1,11 @@
 package com.lmalecic.iis.client.ui.screen
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.jakewharton.mosaic.layout.fillMaxSize
 import com.jakewharton.mosaic.layout.fillMaxWidth
@@ -23,18 +21,14 @@ import com.jakewharton.mosaic.ui.wrapped
 import com.lmalecic.iis.client.ui.component.BorderedTitledBox
 import com.lmalecic.iis.client.ui.component.Table
 import com.lmalecic.iis.client.ui.component.TextInput
-import com.lmalecic.iis.client.ui.component.TextInputValue
 import com.lmalecic.iis.client.ui.focus.navigationFocusable
 import com.lmalecic.iis.client.ui.modifier.verticalScroll
 import com.lmalecic.iis.client.ui.state.ScrollState
-import com.lmalecic.iis.client.ui.state.rememberScrollState
 import com.lmalecic.iis.client.ui.theme.AppTheme
 import com.lmalecic.iis.client.ui.util.colorAt
 import com.lmalecic.iis.client.ui.util.pluralizeWithCount
-import com.lmalecic.iis.client.weather.WeatherClient
+import com.lmalecic.iis.client.ui.viewmodel.WeatherViewModel
 import com.lmalecic.iis.client.weather.WeatherRow
-import io.grpc.StatusRuntimeException
-import kotlinx.coroutines.CancellationException
 
 private val TEMPERATURE_COLOR_MAPPING = listOf(
     Color.Blue,
@@ -61,43 +55,11 @@ private val WIND_DIRECTION_MAPPING: Map<String, String> = mapOf(
 )
 
 @Composable
-fun WeatherGrpcScreen() {
-    val weatherClient = remember { WeatherClient() }
-    DisposableEffect(weatherClient) {
-        onDispose { weatherClient.close() }
-    }
-    WeatherGrpcContent(fetchTemperatures = weatherClient::fetchTemperatures)
-}
-
-@Composable
-internal fun WeatherGrpcContent(fetchTemperatures: suspend (String) -> List<WeatherRow>) {
-    var queryInput by remember { mutableStateOf(TextInputValue()) }
-    val resultsScroll = rememberScrollState()
-    val fetch = rememberUpdatedState(fetchTemperatures)
-    var submittedQuery by remember { mutableStateOf("") }
-    var requestVersion by remember { mutableIntStateOf(0) }
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var results by remember { mutableStateOf<List<WeatherRow>>(emptyList()) }
-
-    // Runs once on entry with an empty query (all observations), then once per submission.
-    LaunchedEffect(requestVersion) {
-        loading = true
-        error = null
-        results = emptyList()
-        resultsScroll.scrollTo(0)
-        try {
-            results = fetch.value(submittedQuery)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: StatusRuntimeException) {
-            error = e.status.description ?: e.status.code.name
-        } catch (e: Exception) {
-            error = "Could not load temperatures."
-        } finally {
-            loading = false
-        }
-    }
+internal fun WeatherGrpcScreen(viewModel: WeatherViewModel) {
+    LaunchedEffect(viewModel) { viewModel.loadOnFirstVisit() }
+    val results = viewModel.results
+    val loading = viewModel.loading
+    val error = viewModel.error
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -107,18 +69,10 @@ internal fun WeatherGrpcContent(fetchTemperatures: suspend (String) -> List<Weat
             title = "Query"
         ) {
             TextInput(
-                value = queryInput,
+                value = viewModel.queryInput,
                 placeholder = "Enter full or partial city name...",
-                onValueChange = {
-                    queryInput = it
-                },
-                onSubmit = {
-                    if (!loading) {
-                        submittedQuery = queryInput.text
-                        loading = true
-                        requestVersion++
-                    }
-                }
+                onValueChange = viewModel::updateQuery,
+                onSubmit = viewModel::submitQuery,
             )
         }
 
@@ -133,13 +87,13 @@ internal fun WeatherGrpcContent(fetchTemperatures: suspend (String) -> List<Weat
             val message = when {
                 loading -> "Loading..."
                 error != null -> "Error: $error"
-                results.isEmpty() && submittedQuery.isNotBlank() -> "No matching observations found."
+                results.isEmpty() && viewModel.submittedQuery.isNotBlank() -> "No matching observations found."
                 results.isEmpty() -> "No observations found."
                 else -> null
             }
             WeatherResultsTable(
                 results = results,
-                scroll = resultsScroll,
+                scroll = viewModel.resultsScroll,
                 message = message,
                 messageColor = if (error != null) AppTheme.colorScheme.error else Color.Unspecified,
             )

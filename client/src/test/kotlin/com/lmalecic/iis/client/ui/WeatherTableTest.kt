@@ -1,17 +1,23 @@
 package com.lmalecic.iis.client.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.jakewharton.mosaic.layout.height
 import com.jakewharton.mosaic.layout.width
 import com.jakewharton.mosaic.modifier.Modifier
 import com.jakewharton.mosaic.terminal.KeyboardEvent
 import com.jakewharton.mosaic.testing.runMosaicTest
 import com.jakewharton.mosaic.ui.Box
+import com.jakewharton.mosaic.ui.Text
+import com.lmalecic.iis.client.ui.component.TextInputValue
 import com.lmalecic.iis.client.ui.focus.FocusAxis
 import com.lmalecic.iis.client.ui.focus.FocusNavigation
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
-import com.lmalecic.iis.client.ui.screen.WeatherGrpcContent
+import com.lmalecic.iis.client.ui.screen.WeatherGrpcScreen
 import com.lmalecic.iis.client.ui.theme.AppTheme
+import com.lmalecic.iis.client.ui.viewmodel.WeatherViewModel
 import com.lmalecic.iis.client.weather.WeatherRow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +32,12 @@ class WeatherTableTest {
             WeatherRow("City $number", 18.0, 60, 1013.0, "variable", 3.5, "Clear")
         }
 
+        var fetches = 0
+        val viewModel = WeatherViewModel(this) {
+            fetches++
+            observations
+        }
+        var showWeather by mutableStateOf(true)
         lateinit var navigation: FocusNavigation
         runMosaicTest {
             try {
@@ -34,7 +46,7 @@ class WeatherTableTest {
                         navigation = rememberFocusNavigation(FocusAxis.Vertical)
                         FocusNavigationGroup(navigation) {
                             Box(Modifier.width(160).height(9)) {
-                                WeatherGrpcContent { observations }
+                                if (showWeather) WeatherGrpcScreen(viewModel) else Text("Home")
                             }
                         }
                     }
@@ -72,6 +84,24 @@ class WeatherTableTest {
                     if (number == 9) assertFalse("↓ ..." in snapshot)
                 }
 
+                val offset = viewModel.resultsScroll.value
+                assertTrue(offset > 0)
+                viewModel.updateQuery(TextInputValue("Draft query"))
+                showWeather = false
+                assertTrue("Home" in awaitSnapshot())
+
+                showWeather = true
+                val restored = awaitSnapshot()
+                assertTrue("Draft query" in restored)
+                assertTrue("City 9" in restored)
+                assertEquals(offset, viewModel.resultsScroll.value)
+                assertEquals(1, fetches)
+
+                if ("> City 9" !in restored) {
+                    assertTrue(navigation.requestFocus(9))
+                    awaitFocusedRow(9)
+                }
+
                 for (number in 8 downTo 1) {
                     sendKeyEvent(KeyboardEvent(KeyboardEvent.Up))
                     assertTrue(header in awaitFocusedRow(number))
@@ -90,12 +120,13 @@ class WeatherTableTest {
         val condition = "ABCDEFGHIJKLMNOPQRSTUVWXY"
         val observation = WeatherRow("City", 18.0, 60, 1013.0, "variable", 3.5, condition)
 
+        val viewModel = WeatherViewModel(this) { listOf(observation) }
         runMosaicTest {
             try {
                 setContentAndSnapshot {
                     AppTheme {
                         Box(Modifier.width(160).height(9)) {
-                            WeatherGrpcContent { listOf(observation) }
+                            WeatherGrpcScreen(viewModel)
                         }
                     }
                 }

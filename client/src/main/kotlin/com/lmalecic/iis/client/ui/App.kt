@@ -1,11 +1,13 @@
 package com.lmalecic.iis.client.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.jakewharton.mosaic.LocalTerminalState
 import com.jakewharton.mosaic.focus.focusGroup
@@ -25,9 +27,16 @@ import com.lmalecic.iis.client.ui.focus.FocusNavigation
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
 import com.lmalecic.iis.client.ui.navigation.Destination
+import com.lmalecic.iis.client.ui.viewmodel.ScreenViewModels
 
 @Composable
 fun App() {
+    val scope = rememberCoroutineScope()
+    val viewModels = remember(scope) { ScreenViewModels(scope) }
+    DisposableEffect(viewModels) {
+        onDispose { viewModels.close() }
+    }
+
     var destination by remember { mutableStateOf(Destination.entries.first()) }
     var screenNavigation by remember { mutableStateOf<FocusNavigation?>(null) }
     val navbarNavigation = rememberFocusNavigation(
@@ -60,7 +69,7 @@ fun App() {
                 SideEffect { screenNavigation = navigation }
                 FocusNavigationGroup(navigation) {
                     Box(Modifier.fillMaxWidth().weight(1f).focusGroup()) {
-                        destination.content()
+                        destination.content(viewModels)
                     }
                 }
             }
