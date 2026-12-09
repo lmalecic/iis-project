@@ -21,11 +21,8 @@ class ContentTypeController(
         importer.importJson(document)
 
     @PostMapping("/import", consumes = [MediaType.APPLICATION_XML_VALUE])
-    fun importXml(@RequestBody document: ByteArray): ContentTypeDto {
-        val result = importer.importXml(document)
-        println(result)
-        return result
-    }
+    fun importXml(@RequestBody document: ByteArray): ContentTypeDto =
+        importer.importXml(document)
 
     @GetMapping
     fun getContentTypes(): List<ContentTypeDto> =

@@ -17,9 +17,8 @@ import org.springframework.stereotype.Service
 class JpaContentTypeService(
     private val repository: ContentTypeRepository
 ) : ContentTypeService {
-    override fun findAll(): List<ContentTypeDto> {
-        TODO("Not yet implemented")
-    }
+    override fun findAll(): List<ContentTypeDto> = this.repository.findAll()
+        .map { it.toDto() }
 
     override fun findById(id: String): ContentTypeDto? {
         TODO("Not yet implemented")

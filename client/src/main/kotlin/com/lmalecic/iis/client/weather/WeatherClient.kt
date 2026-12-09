@@ -9,7 +9,12 @@ import kotlinx.coroutines.runInterruptible
 
 data class WeatherRow(
     val cityName: String,
-    val temperatureCelsius: Double? = null,
+    val temperature: Double? = null,
+    val humidity: Int?,
+    val airPressure: Double?,
+    val windDirection: String?,
+    val windSpeed: Double?,
+    val weather: String?,
 )
 
 class WeatherClient(
@@ -34,7 +39,12 @@ class WeatherClient(
         response.observationsList.map { observation ->
             WeatherRow(
                 cityName = observation.cityName,
-                temperatureCelsius = if (observation.hasTemperatureCelsius()) observation.temperatureCelsius else null
+                temperature = if (observation.hasTemperature()) observation.temperature else null,
+                humidity = if (observation.hasHumidity()) observation.humidity else null,
+                airPressure = if (observation.hasAirPressure()) observation.airPressure else null,
+                windDirection = if (observation.hasWindDirection()) observation.windDirection else null,
+                windSpeed = if (observation.hasWindSpeed()) observation.windSpeed else null,
+                weather = if (observation.hasWeather()) observation.weather else null,
             )
         }
     }
