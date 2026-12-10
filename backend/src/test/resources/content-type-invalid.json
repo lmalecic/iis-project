@@ -29,6 +29,8 @@
         "enabledNodeTypes": {
           "nodeTypes": [
             "heading-1",
+            "heading-1",
+            "haha",
             "heading-2",
             "heading-3",
             "heading-4",
@@ -96,7 +98,7 @@
       }
     },
     {
-      "id": "richBody",
+      "id": "shortLabel",
       "name": "Short label",
       "type": "symbol",
       "validations": {

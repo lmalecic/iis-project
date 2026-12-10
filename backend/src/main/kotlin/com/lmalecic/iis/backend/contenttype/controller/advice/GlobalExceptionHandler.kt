@@ -12,7 +12,7 @@ class GlobalExceptionHandler {
     @ExceptionHandler(ImportValidationException::class)
     fun handleImportValidation(error: ImportValidationException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST,
+            HttpStatus.UNPROCESSABLE_CONTENT,
             error.message.orEmpty()
         ).apply {
             setProperty("errors", error.errors)

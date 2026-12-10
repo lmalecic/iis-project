@@ -5,16 +5,14 @@ import com.lmalecic.iis.backend.contenttype.dto.field.FieldDto
 import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationError
 import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
 import jakarta.xml.bind.JAXBContext
-import jakarta.xml.bind.UnmarshalException
-import jakarta.xml.bind.ValidationEvent
-import jakarta.xml.bind.util.ValidationEventCollector
 import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Component
 import org.xml.sax.InputSource
+import org.xml.sax.SAXException
 import org.xml.sax.SAXParseException
+import org.xml.sax.helpers.DefaultHandler
 import javax.xml.XMLConstants
 import javax.xml.parsers.SAXParserFactory
-import javax.xml.transform.sax.SAXSource
 import javax.xml.validation.SchemaFactory
 
 @Component
@@ -33,56 +31,59 @@ class ContentTypeXmlReader {
         }.newSchema(ClassPathResource("xml/content-type.xsd").url)
 
     fun readAndValidate(bytes: ByteArray): ContentTypeDto {
+        val errors = mutableListOf<ImportValidationError>()
+        val jaxbHandler = jaxbContext.createUnmarshaller().unmarshallerHandler
+
         val reader = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-        }.newSAXParser().xmlReader
+        }.newSAXParser().xmlReader.apply {
+            val validator = schema.newValidatorHandler().apply {
+                contentHandler = jaxbHandler
+                errorHandler = object : DefaultHandler() {
+                    override fun error(e: SAXParseException) {
+                        errors.add(e.toImportValidationError())
+                        contentHandler = null
+                    }
 
-        val collector = ValidationEventCollector()
-        val unmarshaller = jaxbContext.createUnmarshaller().apply {
-            schema = this@ContentTypeXmlReader.schema
-            eventHandler = collector
+                    override fun fatalError(e: SAXParseException) {
+                        error(e)
+                        throw e
+                    }
+                }
+            }
+
+            contentHandler = validator
+            errorHandler = validator.errorHandler
         }
 
-        val document = try {
-            bytes.inputStream().use { input ->
-                unmarshaller.unmarshal(
-                    SAXSource(reader, InputSource(input)),
-                    ContentTypeDto::class.java
-                ).value
+        try {
+            bytes.inputStream().use { inputStream ->
+                reader.parse(InputSource(inputStream))
             }
-        } catch (exception: UnmarshalException) {
-            val errors = collector.validationErrors().ifEmpty {
-                val cause = exception.linkedException
-                val location = cause as? SAXParseException
-
-                listOf(
-                    ImportValidationError(
-                        message = cause?.message ?: exception.message ?: "Could not read the XML.",
-                        line = location?.lineNumber?.takeIf { it > 0 },
-                        column = location?.columnNumber?.takeIf { it > 0 },
+        } catch (e: SAXException) {
+            throw ImportValidationException(
+                errors = errors.ifEmpty {
+                    listOf(
+                        (e as? SAXParseException)?.toImportValidationError()
+                            ?: ImportValidationError(e.message ?: "Could not read the XML.",)
                     )
-                )
-            }
-
-            throw ImportValidationException(errors, exception)
+                },
+                cause = e
+            )
         }
 
-        val errors = collector.validationErrors()
-        if (errors.isNotEmpty()) throw ImportValidationException(errors)
+        if (errors.isNotEmpty()) {
+            throw ImportValidationException(errors)
+        }
 
-        return document
+        return jaxbHandler.result as ContentTypeDto
     }
 
-    private fun ValidationEventCollector.validationErrors(): List<ImportValidationError> =
-        events.filter { it.severity != ValidationEvent.WARNING }
-            .map { event ->
-                val location = event.locator
-                ImportValidationError(
-                    message = event.message,
-                    line = location?.lineNumber?.takeIf { it > 0 },
-                    column = location?.columnNumber?.takeIf { it > 0 }
-                )
-            }
+    private fun SAXParseException.toImportValidationError() = ImportValidationError(
+        message = message ?: "Invalid XML.",
+        line = lineNumber.takeIf { it > 0 },
+        column = columnNumber.takeIf { it > 0 },
+    )
 }

@@ -38,21 +38,74 @@
     },
 
     "field": {
-      "oneOf": [
-        { "$ref": "#/$defs/symbolField" },
-        { "$ref": "#/$defs/textField" },
-        { "$ref": "#/$defs/richTextField" },
-        { "$ref": "#/$defs/integerField" },
-        { "$ref": "#/$defs/numberField" },
-        { "$ref": "#/$defs/dateField" },
-        { "$ref": "#/$defs/locationField" },
-        { "$ref": "#/$defs/booleanField" },
-        { "$ref": "#/$defs/objectField" },
-        { "$ref": "#/$defs/entryField" },
-        { "$ref": "#/$defs/assetField" },
-        { "$ref": "#/$defs/symbolArrayField" },
-        { "$ref": "#/$defs/entryArrayField" },
-        { "$ref": "#/$defs/assetArrayField" }
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": [
+            "symbol", "text", "richText", "integer", "number", "date",
+            "location", "boolean", "object", "entry", "asset",
+            "symbolArray", "entryArray", "assetArray"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "symbol" } } },
+          "then": { "$ref": "#/$defs/symbolField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "text" } } },
+          "then": { "$ref": "#/$defs/textField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "richText" } } },
+          "then": { "$ref": "#/$defs/richTextField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "integer" } } },
+          "then": { "$ref": "#/$defs/integerField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "number" } } },
+          "then": { "$ref": "#/$defs/numberField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "date" } } },
+          "then": { "$ref": "#/$defs/dateField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "location" } } },
+          "then": { "$ref": "#/$defs/locationField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "boolean" } } },
+          "then": { "$ref": "#/$defs/booleanField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "object" } } },
+          "then": { "$ref": "#/$defs/objectField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "entry" } } },
+          "then": { "$ref": "#/$defs/entryField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "asset" } } },
+          "then": { "$ref": "#/$defs/assetField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "symbolArray" } } },
+          "then": { "$ref": "#/$defs/symbolArrayField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "entryArray" } } },
+          "then": { "$ref": "#/$defs/entryArrayField" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "assetArray" } } },
+          "then": { "$ref": "#/$defs/assetArrayField" }
+        }
       ]
     },
 

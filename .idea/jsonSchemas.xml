@@ -13,7 +13,29 @@
               <option name="patterns">
                 <list>
                   <Item>
+                    <option name="directory" value="true" />
+                    <option name="path" value="backend/src/test" />
+                    <option name="mappingKind" value="Directory" />
+                  </Item>
+                  <Item>
                     <option name="path" value="backend/src/main/resources/json/content-type.json" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="JSON Schema 2020-12">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="JSON Schema 2020-12" />
+              <option name="relativePathToSchema" value="https://json-schema.org/draft/2020-12/schema" />
+              <option name="schemaVersion" value="JSON Schema 2020.12" />
+              <option name="applicationDefined" value="true" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="path" value="backend/src/main/resources/json/content-type.schema.json" />
                   </Item>
                 </list>
               </option>
