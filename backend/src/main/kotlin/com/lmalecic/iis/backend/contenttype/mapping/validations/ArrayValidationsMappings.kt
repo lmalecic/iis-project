@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.validations
 
-import com.lmalecic.iis.backend.contenttype.dto.validations.ArrayValidationsDto
+import com.lmalecic.iis.dto.contenttype.validations.ArrayValidationsDto
 import com.lmalecic.iis.backend.contenttype.mapping.rule.toArrayEntity
 import com.lmalecic.iis.backend.contenttype.mapping.rule.toDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.ArrayField

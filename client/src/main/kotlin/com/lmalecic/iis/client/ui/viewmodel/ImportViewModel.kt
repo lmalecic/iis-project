@@ -3,7 +3,12 @@ package com.lmalecic.iis.client.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.lmalecic.iis.client.contenttype.ContentTypeImportClient
+import com.lmalecic.iis.client.contenttype.ValidationError
+import com.lmalecic.iis.client.contenttype.exception.ImportFailedException
+import com.lmalecic.iis.client.ui.state.Status
 import com.lmalecic.iis.client.ui.state.ScrollState
+import com.lmalecic.iis.client.ui.util.pluralizeWithCount
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
@@ -20,14 +25,12 @@ internal val importExtensions = setOf("json", "xml")
 
 internal class ImportViewModel(
     private val scope: CoroutineScope,
+    private val client: ContentTypeImportClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val importFile: suspend (File) -> Unit,
 ) {
     var selectedFile by mutableStateOf<File?>(null)
         private set
-    var error by mutableStateOf<String?>(null)
-        private set
-    var importing by mutableStateOf(false)
+    var importStatus by mutableStateOf<Status?>(null)
         private set
     var previewText by mutableStateOf<String?>(null)
         private set
@@ -42,21 +45,23 @@ internal class ImportViewModel(
             else -> "Nothing to preview."
         }
 
-    fun clearError() {
-        error = null
+    fun clearStatus() {
+        if (importStatus !is Status.InProgress) importStatus = null
     }
 
     fun pickerFailed() {
-        error = "Could not open the file picker."
+        importStatus = Status.Error("Could not open the file picker.")
     }
 
     fun selectFile(file: File) {
+        if (importStatus is Status.InProgress) return
         if (file.extension.lowercase() !in importExtensions) {
-            error = "Choose a JSON or XML file."
+            importStatus = Status.Error("Please choose a JSON or XML file.")
             return
         }
         if (file == selectedFile) return
 
+        clearStatus()
         previewJob?.cancel()
         selectedFile = file
         previewScroll.scrollTo(0)
@@ -79,24 +84,34 @@ internal class ImportViewModel(
 
     fun confirm() {
         val file = selectedFile ?: return
-        if (importing) return
+        if (importStatus is Status.InProgress) return
 
-        importing = true
+        importStatus = Status.InProgress("Importing…")
         scope.launch {
             try {
-                importFile(file)
+                val imported = client.importFile(file)
+                importStatus = Status.Success("Successfully imported ${imported.name} with ${"field".pluralizeWithCount(imported.fields.count())}.")
             } catch (e: CancellationException) {
+                importStatus = null
                 throw e
+            } catch (e: ImportFailedException) {
+                importStatus = Status.Error(
+                    message = e.problem.detail,
+                    errors = e.problem.errors.map { it.toDisplayMessage() },
+                )
             } catch (e: ClientRequestException) {
-                error = when (e.response.status) {
-                    HttpStatusCode.BadRequest -> "The server rejected the import file."
-                    HttpStatusCode.Conflict -> "That content type already exists."
-                    else -> "Import failed (HTTP ${e.response.status.value})."
-                }
+                importStatus = Status.Error(
+                    when (e.response.status) {
+                        HttpStatusCode.BadRequest -> "The server rejected the import file."
+                        HttpStatusCode.Conflict -> "That content type already exists."
+                        else -> "Import failed (HTTP ${e.response.status.value})."
+                    }
+                )
             } catch (e: Exception) {
-                error = "Could not complete the import.\n${e.message}"
-            } finally {
-                importing = false
+                importStatus = Status.Error(
+                    message = "Could not complete the import.",
+                    errors = listOfNotNull(e.message?.takeIf { it.isNotBlank() }),
+                )
             }
         }
     }

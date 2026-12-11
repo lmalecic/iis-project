@@ -17,10 +17,14 @@ data class WeatherRow(
     val weather: String?,
 )
 
+interface WeatherDataClient {
+    suspend fun fetchTemperatures(query: String = ""): List<WeatherRow>
+}
+
 class WeatherClient(
     host: String = "localhost",
     port: Int = 9090,
-) : AutoCloseable {
+) : WeatherDataClient, AutoCloseable {
 
     private val channel = ManagedChannelBuilder.forAddress(host, port)
         .usePlaintext()
@@ -28,7 +32,7 @@ class WeatherClient(
 
     private val stub = WeatherServiceGrpc.newBlockingStub(channel)
 
-    suspend fun fetchTemperatures(query: String = ""): List<WeatherRow> = runInterruptible(Dispatchers.IO) {
+    override suspend fun fetchTemperatures(query: String): List<WeatherRow> = runInterruptible(Dispatchers.IO) {
         val request = GetTemperaturesRequest.newBuilder()
             .setCityQuery(query)
             .build()

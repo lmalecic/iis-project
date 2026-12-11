@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.field
 
-import com.lmalecic.iis.backend.contenttype.dto.field.BooleanFieldDto
+import com.lmalecic.iis.dto.contenttype.field.BooleanFieldDto
 import com.lmalecic.iis.backend.contenttype.mapping.defaultValues.toDefaultValuesDto
 import com.lmalecic.iis.backend.contenttype.mapping.defaultValues.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType

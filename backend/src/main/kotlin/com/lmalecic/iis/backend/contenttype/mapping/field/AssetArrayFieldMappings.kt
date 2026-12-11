@@ -1,7 +1,7 @@
 package com.lmalecic.iis.backend.contenttype.mapping.field
 
-import com.lmalecic.iis.backend.contenttype.dto.field.AssetArrayFieldDto
-import com.lmalecic.iis.backend.contenttype.dto.field.FieldDto
+import com.lmalecic.iis.dto.contenttype.field.AssetArrayFieldDto
+import com.lmalecic.iis.dto.contenttype.field.FieldDto
 import com.lmalecic.iis.backend.contenttype.mapping.validations.toDto
 import com.lmalecic.iis.backend.contenttype.mapping.validations.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType

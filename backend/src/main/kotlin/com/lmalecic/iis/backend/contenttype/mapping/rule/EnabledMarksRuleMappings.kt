@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.rule.EnabledMarksRuleDto
+import com.lmalecic.iis.dto.contenttype.rule.EnabledMarksRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.RichTextField
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.EnabledMarksRule
 

@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.importing.json
 
-import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationError
 import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
 import com.networknt.schema.SchemaRegistry

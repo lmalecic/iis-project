@@ -56,7 +56,7 @@ class ImportNavigationTest {
                                         preview = preview,
                                         previewPlaceholder = false,
                                         pickerOpen = false,
-                                        error = null,
+                                        importStatus = null,
                                         onChooseFile = {},
                                         onConfirm = {},
                                     )

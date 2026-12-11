@@ -69,6 +69,7 @@
             <option value="$PROJECT_DIR$/mosaic-stream29/tools/raw-mode-echo" />
             <option value="$PROJECT_DIR$/mosaic-stream29/tools/terminal-capability" />
             <option value="$PROJECT_DIR$/protocol-contracts" />
+            <option value="$PROJECT_DIR$/rest-contracts" />
           </set>
         </option>
         <option name="myGradleHome" value="" />

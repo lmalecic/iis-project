@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.rule
 
-import com.lmalecic.iis.backend.contenttype.Mark
+import com.lmalecic.iis.dto.contenttype.rule.Mark
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.RichTextField
 import jakarta.persistence.Column
 import jakarta.persistence.ElementCollection

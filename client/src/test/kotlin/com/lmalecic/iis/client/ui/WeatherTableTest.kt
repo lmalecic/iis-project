@@ -16,9 +16,12 @@ import com.lmalecic.iis.client.ui.focus.FocusNavigation
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
 import com.lmalecic.iis.client.ui.screen.WeatherGrpcScreen
+import com.lmalecic.iis.client.ui.state.Status
 import com.lmalecic.iis.client.ui.theme.AppTheme
 import com.lmalecic.iis.client.ui.viewmodel.WeatherViewModel
+import com.lmalecic.iis.client.weather.WeatherDataClient
 import com.lmalecic.iis.client.weather.WeatherRow
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -32,11 +35,8 @@ class WeatherTableTest {
             WeatherRow("City $number", 18.0, 60, 1013.0, "variable", 3.5, "Clear")
         }
 
-        var fetches = 0
-        val viewModel = WeatherViewModel(this) {
-            fetches++
-            observations
-        }
+        val client = FakeWeatherClient(observations)
+        val viewModel = WeatherViewModel(this, client)
         var showWeather by mutableStateOf(true)
         lateinit var navigation: FocusNavigation
         runMosaicTest {
@@ -53,6 +53,7 @@ class WeatherTableTest {
                 }
 
                 val loaded = awaitSnapshot()
+                assertFalse(Status.Success().message in loaded)
                 val headings = listOf(
                     "City", "Temperature", "Humidity", "Air pressure (hPa)",
                     "Wind direction", "Wind speed (m/s)", "Weather",
@@ -95,7 +96,7 @@ class WeatherTableTest {
                 assertTrue("Draft query" in restored)
                 assertTrue("City 9" in restored)
                 assertEquals(offset, viewModel.resultsScroll.value)
-                assertEquals(1, fetches)
+                assertEquals(1, client.fetches)
 
                 if ("> City 9" !in restored) {
                     assertTrue(navigation.requestFocus(9))
@@ -116,11 +117,37 @@ class WeatherTableTest {
     }
 
     @Test
+    fun `weather screen shows request progress and a gRPC error`() = runTest {
+        val response = CompletableDeferred<List<WeatherRow>>()
+        val client = object : WeatherDataClient {
+            override suspend fun fetchTemperatures(query: String): List<WeatherRow> = response.await()
+        }
+        val model = WeatherViewModel(this, client)
+
+        runMosaicTest {
+            try {
+                setContentAndSnapshot {
+                    AppTheme {
+                        Box(Modifier.width(160).height(9)) { WeatherGrpcScreen(model) }
+                    }
+                }
+                assertTrue("Loading..." in awaitSnapshot())
+
+                response.completeExceptionally(io.grpc.Status.UNAVAILABLE.withDescription("Weather unavailable").asRuntimeException())
+                assertTrue("Error: Weather unavailable" in awaitSnapshot())
+                assertEquals(Status.Error("Weather unavailable"), model.status)
+            } finally {
+                cancel()
+            }
+        }
+    }
+
+    @Test
     fun `wrapped weather text keeps both lines aligned to the heading's right edge`() = runTest {
         val condition = "ABCDEFGHIJKLMNOPQRSTUVWXY"
         val observation = WeatherRow("City", 18.0, 60, 1013.0, "variable", 3.5, condition)
 
-        val viewModel = WeatherViewModel(this) { listOf(observation) }
+        val viewModel = WeatherViewModel(this, FakeWeatherClient(listOf(observation)))
         runMosaicTest {
             try {
                 setContentAndSnapshot {
@@ -150,5 +177,15 @@ class WeatherTableTest {
                 cancel()
             }
         }
+    }
+}
+
+private class FakeWeatherClient(private val observations: List<WeatherRow>) : WeatherDataClient {
+    var fetches = 0
+        private set
+
+    override suspend fun fetchTemperatures(query: String): List<WeatherRow> {
+        fetches++
+        return observations
     }
 }

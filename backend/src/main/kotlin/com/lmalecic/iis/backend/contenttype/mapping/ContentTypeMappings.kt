@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping
 
-import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import com.lmalecic.iis.backend.contenttype.mapping.field.toDto
 import com.lmalecic.iis.backend.contenttype.mapping.field.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType

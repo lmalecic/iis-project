@@ -1,0 +1,67 @@
+package com.lmalecic.iis.client.contenttype
+
+import com.lmalecic.iis.client.contenttype.exception.ImportFailedException
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.accept
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.serialization.jackson3.jackson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+interface ContentTypeImportClient {
+    suspend fun importFile(file: File): ContentTypeDto
+}
+
+class ContentTypeRestClient(
+    val baseUrl: String = "http://localhost:8080/api"
+) : ContentTypeImportClient, AutoCloseable {
+    private val httpClient = HttpClient(CIO) {
+        expectSuccess = true
+        install(ContentNegotiation) {
+            jackson()
+        }
+    }
+
+    suspend fun getContentTypes(): List<ContentTypeDto> {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun importFile(file: File): ContentTypeDto {
+        val format = when (file.extension.lowercase()) {
+            "json" -> ContentType.Application.Json
+            "xml" -> ContentType.Application.Xml
+            else -> throw IllegalArgumentException("Unsupported file format: ${file.extension}, JSON or XML are supported.")
+        }
+
+        val document = withContext(Dispatchers.IO) {
+            file.readBytes()
+        }
+
+        return try {
+            httpClient.post("$baseUrl/content-types/import") {
+                contentType(format)
+                accept(ContentType.Application.Json)
+                setBody(document)
+            }.body<ContentTypeDto>()
+        } catch (e: ClientRequestException) {
+            when (e.response.status) {
+                HttpStatusCode.UnprocessableEntity -> throw ImportFailedException(e.response.body<ImportValidationFailedResponse>(), e)
+                else -> throw e
+            }
+        }
+    }
+
+    override fun close() {
+        this.httpClient.close()
+    }
+}

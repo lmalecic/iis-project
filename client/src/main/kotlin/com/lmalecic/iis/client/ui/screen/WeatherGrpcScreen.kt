@@ -24,6 +24,7 @@ import com.lmalecic.iis.client.ui.component.TextInput
 import com.lmalecic.iis.client.ui.focus.navigationFocusable
 import com.lmalecic.iis.client.ui.modifier.verticalScroll
 import com.lmalecic.iis.client.ui.state.ScrollState
+import com.lmalecic.iis.client.ui.state.Status
 import com.lmalecic.iis.client.ui.theme.AppTheme
 import com.lmalecic.iis.client.ui.util.colorAt
 import com.lmalecic.iis.client.ui.util.pluralizeWithCount
@@ -58,15 +59,14 @@ private val WIND_DIRECTION_MAPPING: Map<String, String> = mapOf(
 internal fun WeatherGrpcScreen(viewModel: WeatherViewModel) {
     LaunchedEffect(viewModel) { viewModel.loadOnFirstVisit() }
     val results = viewModel.results
-    val loading = viewModel.loading
-    val error = viewModel.error
+    val status = viewModel.status
 
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
         BorderedTitledBox(
             modifier = Modifier.fillMaxWidth(),
-            title = "Query"
+            title = "Search"
         ) {
             TextInput(
                 value = viewModel.queryInput,
@@ -80,22 +80,25 @@ internal fun WeatherGrpcScreen(viewModel: WeatherViewModel) {
             modifier = Modifier.fillMaxWidth()
                 .weight(1f),
             title = "Results" + when {
-                loading || error != null || results.isEmpty() -> ""
+                status !is Status.Success || results.isEmpty() -> ""
                 else -> " • ${"observation".pluralizeWithCount(results.size)}"
             }
         ) {
-            val message = when {
-                loading -> "Loading..."
-                error != null -> "Error: $error"
-                results.isEmpty() && viewModel.submittedQuery.isNotBlank() -> "No matching observations found."
-                results.isEmpty() -> "No observations found."
-                else -> null
+            val message = when (status) {
+                is Status.InProgress -> status.message
+                is Status.Error -> "Error: ${status.message}"
+                is Status.Success -> when {
+                    results.isNotEmpty() -> null
+                    viewModel.submittedQuery.isNotBlank() -> "No matching observations found."
+                    else -> "No observations found."
+                }
+                null -> null
             }
             WeatherResultsTable(
                 results = results,
                 scroll = viewModel.resultsScroll,
                 message = message,
-                messageColor = if (error != null) AppTheme.colorScheme.error else Color.Unspecified,
+                messageColor = if (status is Status.Error) AppTheme.colorScheme.error else Color.Unspecified,
             )
         }
     }

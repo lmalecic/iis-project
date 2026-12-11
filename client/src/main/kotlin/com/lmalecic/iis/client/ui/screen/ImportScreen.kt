@@ -13,6 +13,7 @@ import com.jakewharton.mosaic.layout.fillMaxWidth
 import com.jakewharton.mosaic.modifier.Modifier
 import com.jakewharton.mosaic.ui.Arrangement
 import com.jakewharton.mosaic.ui.Box
+import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Row
 import com.jakewharton.mosaic.ui.Text
@@ -25,6 +26,7 @@ import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.navigationFocusable
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
 import com.lmalecic.iis.client.ui.modifier.verticalScroll
+import com.lmalecic.iis.client.ui.state.Status
 import com.lmalecic.iis.client.ui.state.ScrollState
 import com.lmalecic.iis.client.ui.state.rememberScrollState
 import com.lmalecic.iis.client.ui.theme.AppTheme
@@ -54,10 +56,10 @@ internal fun ImportScreen(viewModel: ImportViewModel) {
         preview = viewModel.preview,
         previewPlaceholder = viewModel.previewText == null,
         pickerOpen = pickerOpen,
-        error = viewModel.error,
+        importStatus = viewModel.importStatus,
         onChooseFile = {
-            if (!pickerOpen) {
-                viewModel.clearError()
+            if (!pickerOpen && viewModel.importStatus !is Status.InProgress) {
+                viewModel.clearStatus()
                 pickerOpen = true
                 launcher.launch()
             }
@@ -73,7 +75,7 @@ internal fun ImportScreenContent(
     preview: String,
     previewPlaceholder: Boolean,
     pickerOpen: Boolean,
-    error: String?,
+    importStatus: Status?,
     onChooseFile: () -> Unit,
     onConfirm: () -> Unit,
     previewScroll: ScrollState = rememberScrollState(),
@@ -99,14 +101,29 @@ internal fun ImportScreenContent(
                         .focusTrap(enabled = pickerOpen),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(1)) {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(1)) {
                             Text(
                                 value = selectedPath?.map { if (it.isISOControl()) '\uFFFD' else it }?.joinToString("")
                                     ?: "Please select a .json or .xml file.",
                                 textStyle = TextStyle.Dim + TextStyle.Italic,
                                 modifier = Modifier.fillMaxWidth().wrapped(),
                             )
-                            error?.let { Text(it, color = AppTheme.colorScheme.error) }
+
+                            importStatus?.let { status ->
+                                Text(
+                                    value = if (status is Status.Error) {
+                                        (listOf(status.message) + status.errors).joinToString("\n\n")
+                                    } else {
+                                        status.message
+                                    },
+                                    color = when (status) {
+                                        is Status.Success -> AppTheme.colorScheme.primary
+                                        is Status.Error -> AppTheme.colorScheme.error
+                                        is Status.InProgress -> Color.Unspecified
+                                    },
+                                    modifier = Modifier.wrapped(),
+                                )
+                            }
                         }
                         Column {
                             TextButton(

@@ -24,6 +24,7 @@ repositories {
 
 dependencies {
     implementation(project(":protocol-contracts"))
+    implementation(project(":rest-contracts"))
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-graphql")

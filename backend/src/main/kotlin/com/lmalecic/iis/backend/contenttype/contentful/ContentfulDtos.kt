@@ -3,9 +3,9 @@ package com.lmalecic.iis.backend.contenttype.contentful
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonValue
-import com.lmalecic.iis.backend.contenttype.Mark
-import com.lmalecic.iis.backend.contenttype.Mimetype
-import com.lmalecic.iis.backend.contenttype.NodeType
+import com.lmalecic.iis.dto.contenttype.rule.Mark
+import com.lmalecic.iis.dto.contenttype.rule.Mimetype
+import com.lmalecic.iis.dto.contenttype.rule.NodeType
 import java.math.BigDecimal
 
 @JsonIgnoreProperties(ignoreUnknown = true)

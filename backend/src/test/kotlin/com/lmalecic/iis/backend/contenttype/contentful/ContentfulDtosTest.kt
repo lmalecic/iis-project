@@ -1,8 +1,8 @@
 package com.lmalecic.iis.backend.contenttype.contentful
 
-import com.lmalecic.iis.backend.contenttype.Mark
-import com.lmalecic.iis.backend.contenttype.Mimetype
-import com.lmalecic.iis.backend.contenttype.NodeType
+import com.lmalecic.iis.dto.contenttype.rule.Mark
+import com.lmalecic.iis.dto.contenttype.rule.Mimetype
+import com.lmalecic.iis.dto.contenttype.rule.NodeType
 import com.lmalecic.iis.backend.contenttype.contentful.ContentfulValidationDto as Rule
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test

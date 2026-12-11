@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.rule
 
-import com.lmalecic.iis.backend.contenttype.dto.rule.RegexRuleDto
+import com.lmalecic.iis.dto.contenttype.rule.RegexRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.ProhibitRegexRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RegexRule

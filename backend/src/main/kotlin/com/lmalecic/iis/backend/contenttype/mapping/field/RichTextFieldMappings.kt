@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.field
 
-import com.lmalecic.iis.backend.contenttype.dto.field.RichTextFieldDto
+import com.lmalecic.iis.dto.contenttype.field.RichTextFieldDto
 import com.lmalecic.iis.backend.contenttype.mapping.validations.toDto
 import com.lmalecic.iis.backend.contenttype.mapping.validations.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType

@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.service
 
-import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 
 interface ContentTypeService {
     fun findAll(): List<ContentTypeDto>

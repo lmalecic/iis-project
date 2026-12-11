@@ -18,6 +18,7 @@ dependencies {
     implementation("com.jakewharton.mosaic:mosaic-runtime:0.18.0")
     implementation("com.jakewharton.mosaic:mosaic-animation:0.18.0")
     implementation(project(":protocol-contracts"))
+    implementation(project(":rest-contracts"))
     testImplementation("com.jakewharton.mosaic:mosaic-testing:0.18.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
@@ -29,7 +30,9 @@ dependencies {
     implementation(ktorLibs.client.core)
     implementation(ktorLibs.client.cio)
     implementation(ktorLibs.client.contentNegotiation)
-    implementation(ktorLibs.serialization.kotlinx.json)
+    implementation(ktorLibs.serialization.jackson3)
+    implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("jakarta.xml.bind:jakarta.xml.bind-api")
 }
 
 application {

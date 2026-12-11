@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.rule
 
-import com.lmalecic.iis.backend.contenttype.Mimetype
+import com.lmalecic.iis.dto.contenttype.rule.Mimetype
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import jakarta.persistence.Column
 import jakarta.persistence.ElementCollection

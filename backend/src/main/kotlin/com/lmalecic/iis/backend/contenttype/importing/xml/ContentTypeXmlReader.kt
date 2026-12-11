@@ -1,7 +1,7 @@
 package com.lmalecic.iis.backend.contenttype.importing.xml
 
-import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
-import com.lmalecic.iis.backend.contenttype.dto.field.FieldDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.field.FieldDto
 import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationError
 import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
 import jakarta.xml.bind.JAXBContext

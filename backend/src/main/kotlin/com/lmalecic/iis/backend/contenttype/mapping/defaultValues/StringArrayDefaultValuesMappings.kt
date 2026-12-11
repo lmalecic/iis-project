@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.defaultValues
 
-import com.lmalecic.iis.backend.contenttype.dto.defaultValues.StringArrayDefaultValuesDto
+import com.lmalecic.iis.dto.contenttype.defaultValues.StringArrayDefaultValuesDto
 import com.lmalecic.iis.backend.contenttype.mapping.mapKeysToLocale
 import com.lmalecic.iis.backend.contenttype.persistence.entity.defaultValue.SymbolArrayDefaultValue
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolArrayField

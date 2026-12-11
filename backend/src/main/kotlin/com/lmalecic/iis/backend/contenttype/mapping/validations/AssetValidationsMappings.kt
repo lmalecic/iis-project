@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.validations
 
-import com.lmalecic.iis.backend.contenttype.dto.validations.AssetValidationsDto
+import com.lmalecic.iis.dto.contenttype.validations.AssetValidationsDto
 import com.lmalecic.iis.backend.contenttype.mapping.rule.toDto
 import com.lmalecic.iis.backend.contenttype.mapping.rule.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field

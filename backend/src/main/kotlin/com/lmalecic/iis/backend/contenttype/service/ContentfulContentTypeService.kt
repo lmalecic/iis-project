@@ -1,7 +1,7 @@
 package com.lmalecic.iis.backend.contenttype.service
 
 import com.lmalecic.iis.backend.contenttype.contentful.ContentfulClient
-import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
 

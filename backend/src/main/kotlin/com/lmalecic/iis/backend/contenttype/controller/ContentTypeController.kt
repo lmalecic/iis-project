@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.controller
 
-import com.lmalecic.iis.backend.contenttype.dto.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import com.lmalecic.iis.backend.contenttype.importing.ContentTypeImportService
 import com.lmalecic.iis.backend.contenttype.service.ContentTypeService
 import org.springframework.http.MediaType

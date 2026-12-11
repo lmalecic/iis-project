@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.mapping.field
 
-import com.lmalecic.iis.backend.contenttype.dto.field.LocationFieldDto
+import com.lmalecic.iis.dto.contenttype.field.LocationFieldDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.LocationField
 

@@ -16,7 +16,7 @@ private val LocalAppColorScheme = staticCompositionLocalOf {
 }
 
 private val DefaultColorScheme = AppColorScheme(
-    primary = Color.Green,
+    primary = Color(0xFF,0x02,0x6B),
     error = Color.Red,
 )
 
