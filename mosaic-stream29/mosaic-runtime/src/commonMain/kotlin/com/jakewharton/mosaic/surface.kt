@@ -312,6 +312,24 @@ internal class TextSurface(
 			add(reset.toString())
 			return
 		}
+		val paletteIndex = color.paletteIndex
+		if (paletteIndex >= 0) {
+			when {
+				ansiLevel == AnsiLevel.NONE -> Unit
+				paletteIndex < 16 && select != ansiUnderlineColorSelector -> {
+					val foregroundCode = if (paletteIndex < 8) 30 + paletteIndex else 90 + paletteIndex - 8
+					add((foregroundCode + offset).toString())
+				}
+				ansiLevel != AnsiLevel.ANSI16 -> {
+					add(select.toString())
+					add(ansiSelectorColor256)
+					add(paletteIndex.toString())
+				}
+				select != ansiUnderlineColorSelector -> add((color.toAnsi16Code() + offset).toString())
+			}
+			return
+		}
+
 		when (ansiLevel) {
 			AnsiLevel.NONE -> add(reset.toString())
 

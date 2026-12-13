@@ -12,7 +12,17 @@ public value class Color internal constructor(
 	@PublishedApi
 	internal val value: Int,
 ) {
-	override fun toString(): String = "Color($redInt, $greenInt, $blueInt)"
+	override fun toString(): String = when {
+		paletteIndex >= 0 -> "TerminalColor.indexed($paletteIndex)"
+		else -> "Color($redInt, $greenInt, $blueInt)"
+	}
+
+	internal val paletteIndex: Int
+		get() = if (value >= TerminalPaletteStart) value - TerminalPaletteStart else -1
+
+	// RGB operations use reference palette values. The configured terminal palette is not known.
+	private val referenceRgb: Int
+		get() = if (paletteIndex >= 0) terminalPaletteRgb(paletteIndex) else value
 
 	/**
 	 * Returns the value of the red component as integer between 0 and 255.
@@ -24,7 +34,7 @@ public value class Color internal constructor(
 	 */
 	@Stable
 	internal val redInt: Int
-		get() = ((value shr 16) and 0xFF)
+		get() = ((referenceRgb shr 16) and 0xFF)
 
 	/**
 	 * Returns the value of the red component as float between 0.0 and 1.0.
@@ -49,7 +59,7 @@ public value class Color internal constructor(
 	 */
 	@Stable
 	internal val greenInt: Int
-		get() = ((value shr 8) and 0xFF)
+		get() = ((referenceRgb shr 8) and 0xFF)
 
 	/**
 	 * Returns the value of the green component as float between 0.0 and 1.0.
@@ -74,7 +84,7 @@ public value class Color internal constructor(
 	 */
 	@Stable
 	internal val blueInt: Int
-		inline get() = (value and 0xFF)
+		get() = (referenceRgb and 0xFF)
 
 	/**
 	 * Returns the value of the blue component as float between 0.0 and 1.0.
@@ -89,12 +99,15 @@ public value class Color internal constructor(
 	internal val blueFloat: Float
 		get() = blueInt / 255.0f
 
+	/** Red component, using a reference RGB value for a [TerminalColor]. */
 	@Stable
 	public inline operator fun component1(): Float = redFloat
 
+	/** Green component, using a reference RGB value for a [TerminalColor]. */
 	@Stable
 	public inline operator fun component2(): Float = greenFloat
 
+	/** Blue component, using a reference RGB value for a [TerminalColor]. */
 	@Stable
 	public inline operator fun component3(): Float = blueFloat
 

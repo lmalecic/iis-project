@@ -3,12 +3,19 @@ package com.lmalecic.iis.client.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.jakewharton.mosaic.Mosaic
+import com.jakewharton.mosaic.focus.FocusRequester
+import com.jakewharton.mosaic.focus.focusRequester
+import com.jakewharton.mosaic.focus.focusable
 import com.jakewharton.mosaic.layout.height
 import com.jakewharton.mosaic.layout.width
 import com.jakewharton.mosaic.modifier.Modifier
+import com.jakewharton.mosaic.terminal.AnsiLevel
 import com.jakewharton.mosaic.terminal.KeyboardEvent
+import com.jakewharton.mosaic.testing.MosaicSnapshots
 import com.jakewharton.mosaic.testing.runMosaicTest
 import com.jakewharton.mosaic.ui.Box
+import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Text
 import com.lmalecic.iis.client.ui.component.TextInputValue
 import com.lmalecic.iis.client.ui.focus.FocusAxis
@@ -38,21 +45,32 @@ class WeatherTableTest {
         val client = FakeWeatherClient(observations)
         val viewModel = WeatherViewModel(this, client)
         var showWeather by mutableStateOf(true)
+        val navbar = FocusRequester()
         lateinit var navigation: FocusNavigation
-        runMosaicTest {
+        runMosaicTest(MosaicSnapshots) {
             try {
                 setContentAndSnapshot {
                     AppTheme {
-                        navigation = rememberFocusNavigation(FocusAxis.Vertical)
-                        FocusNavigationGroup(navigation) {
-                            Box(Modifier.width(160).height(9)) {
-                                if (showWeather) WeatherGrpcScreen(viewModel) else Text("Home")
+                        navigation = rememberFocusNavigation(FocusAxis.Vertical, onExit = { navbar.requestFocus() })
+                        Column {
+                            Text("Tabs", Modifier.focusRequester(navbar).focusable(autoFocus = true))
+                            FocusNavigationGroup(navigation) {
+                                Box(Modifier.width(160).height(9)) {
+                                    if (showWeather) WeatherGrpcScreen(viewModel) else Text("Home")
+                                }
                             }
                         }
                     }
                 }
 
-                val loaded = awaitSnapshot()
+                fun Mosaic.plainText(): String = draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+
+                fun Mosaic.hasFocusedRow(number: Int): Boolean {
+                    val rendered = draw().render(AnsiLevel.TRUECOLOR, supportsKittyUnderlines = false)
+                    return Regex("\\u001B\\[[0-9;]*48;[0-9;]*mCity $number(?![0-9])").containsMatchIn(rendered)
+                }
+
+                val loaded = awaitSnapshot().plainText()
                 assertFalse(Status.Success().message in loaded)
                 val headings = listOf(
                     "City", "Temperature", "Humidity", "Air pressure (hPa)",
@@ -66,19 +84,19 @@ class WeatherTableTest {
                 }
                 assertFalse("City 9" in loaded)
 
-                // Enter screen focus just as Down on the navbar does in App.
-                assertTrue(navigation.requestFirst())
-                awaitSnapshot()
-
                 suspend fun awaitFocusedRow(number: Int): String {
-                    val marker = "> City $number"
-                    // Scroll relocation can draw before the focus marker recomposes.
-                    val snapshot = awaitSnapshot()
-                    if (marker in snapshot) return snapshot
-                    return awaitSnapshot().also { assertTrue(marker in it, it) }
+                    repeat(5) {
+                        val snapshot = awaitSnapshot()
+                        if (snapshot.hasFocusedRow(number)) return snapshot.plainText()
+                        assertTrue(it < 4, "Expected focus on City $number")
+                    }
+                    error("No focused row")
                 }
 
-                for (number in 1..9) {
+                assertTrue(navigation.requestFirst())
+                awaitFocusedRow(1)
+
+                for (number in 2..9) {
                     sendKeyEvent(KeyboardEvent(KeyboardEvent.Down))
                     val snapshot = awaitFocusedRow(number)
                     assertTrue(header in snapshot)
@@ -89,27 +107,51 @@ class WeatherTableTest {
                 assertTrue(offset > 0)
                 viewModel.updateQuery(TextInputValue("Draft query"))
                 showWeather = false
-                assertTrue("Home" in awaitSnapshot())
+                assertTrue("Home" in awaitSnapshot().plainText())
 
                 showWeather = true
-                val restored = awaitSnapshot()
+                val restoredFrame = awaitSnapshot()
+                val restored = restoredFrame.plainText()
                 assertTrue("Draft query" in restored)
                 assertTrue("City 9" in restored)
                 assertEquals(offset, viewModel.resultsScroll.value)
                 assertEquals(1, client.fetches)
 
-                if ("> City 9" !in restored) {
+                if (!restoredFrame.hasFocusedRow(9)) {
                     assertTrue(navigation.requestFocus(9))
                     awaitFocusedRow(9)
                 }
 
-                for (number in 8 downTo 1) {
-                    sendKeyEvent(KeyboardEvent(KeyboardEvent.Up))
-                    assertTrue(header in awaitFocusedRow(number))
-                }
+                // Typing edits the search while the last row remains focused.
+                viewModel.updateQuery(TextInputValue())
+                sendKeyEvent(KeyboardEvent('z'.code))
+                assertTrue("> z" in awaitFocusedRow(9))
+                assertEquals("z", viewModel.queryInput.text)
+                assertTrue("48;2;255;255;255" in draw().render(AnsiLevel.TRUECOLOR, supportsKittyUnderlines = false))
+                sendKeyEvent(KeyboardEvent(13))
 
-                sendKeyEvent(KeyboardEvent(KeyboardEvent.Up))
-                assertFalse("> City" in awaitSnapshot())
+                var empty = awaitSnapshot().plainText()
+                repeat(4) {
+                    if ("No matching observations found." !in empty) empty = awaitSnapshot().plainText()
+                }
+                assertTrue("No matching observations found." in empty, empty)
+                assertEquals("z", viewModel.submittedQuery)
+                assertEquals(0, viewModel.resultsScroll.value)
+                assertTrue(viewModel.results.isEmpty())
+
+                // Escape still leaves Weather even though no result row can hold focus.
+                sendKeyEvent(KeyboardEvent(27))
+                sendKeyEvent(KeyboardEvent('x'.code))
+                awaitSnapshot()
+                assertEquals("z", viewModel.queryInput.text)
+
+                // Reentering an empty result screen allows another search.
+                assertTrue(navigation.requestFirst())
+                sendKeyEvent(KeyboardEvent(127))
+                sendKeyEvent(KeyboardEvent(13))
+                assertTrue(header in awaitFocusedRow(1))
+                assertEquals("", viewModel.submittedQuery)
+                assertEquals(0, viewModel.resultsScroll.value)
             } finally {
                 cancel()
             }
@@ -186,6 +228,6 @@ private class FakeWeatherClient(private val observations: List<WeatherRow>) : We
 
     override suspend fun fetchTemperatures(query: String): List<WeatherRow> {
         fetches++
-        return observations
+        return observations.filter { it.cityName.contains(query, ignoreCase = true) }
     }
 }

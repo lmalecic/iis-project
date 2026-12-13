@@ -7,11 +7,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import com.jakewharton.mosaic.focus.onFocusChanged
+import com.jakewharton.mosaic.layout.drawBehind
 import com.jakewharton.mosaic.layout.fillMaxSize
 import com.jakewharton.mosaic.layout.fillMaxWidth
+import com.jakewharton.mosaic.layout.onPreviewKeyEvent
 import com.jakewharton.mosaic.layout.padding
 import com.jakewharton.mosaic.modifier.Modifier
 import com.jakewharton.mosaic.ui.Alignment
+import com.jakewharton.mosaic.ui.Box
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Text
@@ -20,9 +25,14 @@ import com.jakewharton.mosaic.ui.textAlign
 import com.jakewharton.mosaic.ui.wrapped
 import com.lmalecic.iis.client.ui.component.BorderedTitledBox
 import com.lmalecic.iis.client.ui.component.Table
-import com.lmalecic.iis.client.ui.component.TextInput
+import com.lmalecic.iis.client.ui.component.TextInputField
+import com.lmalecic.iis.client.ui.component.handleTextInput
+import com.lmalecic.iis.client.ui.focus.LocalFocusNavigation
 import com.lmalecic.iis.client.ui.focus.navigationFocusable
+import com.lmalecic.iis.client.ui.focus.rememberFocusRequester
 import com.lmalecic.iis.client.ui.modifier.verticalScroll
+import com.lmalecic.iis.client.ui.navigation.ControlHelp
+import com.lmalecic.iis.client.ui.navigation.focusControls
 import com.lmalecic.iis.client.ui.state.ScrollState
 import com.lmalecic.iis.client.ui.state.Status
 import com.lmalecic.iis.client.ui.theme.AppTheme
@@ -61,45 +71,105 @@ internal fun WeatherGrpcScreen(viewModel: WeatherViewModel) {
     val results = viewModel.results
     val status = viewModel.status
 
-    Column(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        BorderedTitledBox(
-            modifier = Modifier.fillMaxWidth(),
-            title = "Search"
-        ) {
-            TextInput(
-                value = viewModel.queryInput,
-                placeholder = "Enter full or partial city name...",
-                onValueChange = viewModel::updateQuery,
-                onSubmit = viewModel::submitQuery,
-            )
-        }
+    val navigation = LocalFocusNavigation.current
+    val inputTarget = rememberFocusRequester()
+    var screenFocused by remember { mutableStateOf(false) }
+    var inputTargetFocused by remember { mutableStateOf(false) }
+    var submitPending by remember { mutableStateOf(false) }
+    val hasRows = results.isNotEmpty()
 
-        BorderedTitledBox(
-            modifier = Modifier.fillMaxWidth()
-                .weight(1f),
-            title = "Results" + when {
-                status !is Status.Success || results.isEmpty() -> ""
-                else -> " • ${"observation".pluralizeWithCount(results.size)}"
-            }
-        ) {
-            val message = when (status) {
-                is Status.InProgress -> status.message
-                is Status.Error -> "Error: ${status.message}"
-                is Status.Success -> when {
-                    results.isNotEmpty() -> null
-                    viewModel.submittedQuery.isNotBlank() -> "No matching observations found."
-                    else -> "No observations found."
-                }
-                null -> null
-            }
-            WeatherResultsTable(
-                results = results,
-                scroll = viewModel.resultsScroll,
-                message = message,
-                messageColor = if (status is Status.Error) AppTheme.colorScheme.error else Color.Unspecified,
+    LaunchedEffect(submitPending) {
+        if (!submitPending) return@LaunchedEffect
+        // Move focus before submitting, since submission replaces the rows with a status message.
+        while (screenFocused && !inputTargetFocused) {
+            withFrameNanos { }
+            if (screenFocused && inputTarget.requestFocus()) break
+        }
+        if (screenFocused || inputTargetFocused) viewModel.submitQuery()
+        submitPending = false
+    }
+
+    LaunchedEffect(navigation, hasRows, inputTargetFocused, submitPending) {
+        if (!hasRows || !inputTargetFocused || submitPending || navigation == null) return@LaunchedEffect
+        while (inputTargetFocused) {
+            withFrameNanos { }
+            if (inputTargetFocused && navigation.requestFocus(1)) break
+        }
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .onFocusChanged { screenFocused = it.hasFocus }
+            .focusControls(
+                buildList {
+                    add(ControlHelp("Type", "Edit search"))
+                    add(ControlHelp("↵", "Search"))
+                    if (hasRows) add(ControlHelp("↑/↓", "Browse results"))
+                    add(ControlHelp("Esc", "Back to tabs"))
+                },
             )
+            .onPreviewKeyEvent { event ->
+                viewModel.queryInput.handleTextInput(
+                    event = event,
+                    onValueChange = viewModel::updateQuery,
+                    onSubmit = {
+                        if (viewModel.status !is Status.InProgress && !submitPending) {
+                            if (inputTargetFocused) viewModel.submitQuery() else submitPending = true
+                        }
+                    },
+                )
+            },
+    ) {
+        // Keep keyboard input available while there are no result rows to hold focus.
+        Box(
+            Modifier.matchParentSize().navigationFocusable(
+                order = 0,
+                enabled = !hasRows || submitPending || inputTargetFocused,
+                requester = inputTarget,
+                onFocusChanged = { inputTargetFocused = it.isFocused },
+            ),
+        )
+
+        Column(Modifier.fillMaxSize()) {
+            BorderedTitledBox(modifier = Modifier.fillMaxWidth(), title = "Search") {
+                TextInputField(
+                    value = viewModel.queryInput,
+                    placeholder = "Enter full or partial city name...",
+                    active = screenFocused,
+                )
+            }
+
+            BorderedTitledBox(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                title = if (status is Status.Success && hasRows) {
+                    "Results • ${"observation".pluralizeWithCount(results.size)}"
+                } else {
+                    "Results"
+                },
+            ) {
+                if (hasRows) {
+                    WeatherResultsTable(results, viewModel.resultsScroll)
+                } else {
+                    val message = when (status) {
+                        is Status.InProgress -> status.message
+                        is Status.Error -> "Error: ${status.message}"
+                        is Status.Success -> if (viewModel.submittedQuery.isNotBlank()) {
+                            "No matching observations found."
+                        } else {
+                            "No observations found."
+                        }
+                        null -> null
+                    }
+                    if (message != null) {
+                        Text(
+                            value = message,
+                            color = if (status is Status.Error) AppTheme.colorScheme.error else Color.Unspecified,
+                            textStyle = TextStyle.Italic + TextStyle.Dim,
+                            modifier = Modifier.wrapped(),
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -108,12 +178,9 @@ internal fun WeatherGrpcScreen(viewModel: WeatherViewModel) {
 private fun WeatherResultsTable(
     results: List<WeatherRow>,
     scroll: ScrollState,
-    message: String?,
-    messageColor: Color,
 ) {
     val rows = remember(results) { results.withIndex().toList() }
     var focusedIndex by remember(results) { mutableIntStateOf(-1) }
-    val focusColor = AppTheme.colorScheme.primary
 
     Table(
         items = rows,
@@ -131,24 +198,14 @@ private fun WeatherResultsTable(
                 },
             )
         },
-        emptyContent = {
-            if (message != null) {
-                Text(
-                    value = message,
-                    color = messageColor,
-                    textStyle = TextStyle.Italic + TextStyle.Dim,
-                )
-            }
-        },
     ) {
         column(
             alignment = Alignment.CenterStart,
             header = { WeatherHeading("City", alignment = Alignment.Start) },
             cell = { (index, row) ->
-                val focused = index == focusedIndex
                 WeatherCell(
-                    value = if (focused) "> ${row.cityName}" else row.cityName,
-                    color = if (focused) focusColor else Color.Unspecified,
+                    value = row.cityName,
+                    focused = index == focusedIndex,
                     alignment = Alignment.Start,
                 )
             },
@@ -156,15 +213,19 @@ private fun WeatherResultsTable(
         column(
             header = { WeatherHeading("Temperature") },
             cell = { (index, row) ->
+                val focused = index == focusedIndex
                 val temperature = row.temperature
-                val color = when {
-                    index == focusedIndex -> focusColor
-                    temperature == null -> Color.Unspecified
-                    else -> TEMPERATURE_COLOR_MAPPING.colorAt(
-                        temperature.toFloat().coerceIn(MIN_TEMPERATURE, MAX_TEMPERATURE) / MAX_TEMPERATURE
-                    )
-                }
-                WeatherCell(value = temperature?.let { "$it°C" } ?: "N/A", color = color)
+
+                WeatherCell(
+                    value = temperature?.let { "$it°C" } ?: "N/A",
+                    color = when {
+                        focused || temperature == null -> Color.Unspecified
+                        else -> TEMPERATURE_COLOR_MAPPING.colorAt(
+                            temperature.toFloat().coerceIn(MIN_TEMPERATURE, MAX_TEMPERATURE) / MAX_TEMPERATURE
+                        )
+                    },
+                    focused = focused,
+                )
             },
         )
         column(
@@ -172,7 +233,7 @@ private fun WeatherResultsTable(
             cell = { (index, row) ->
                 WeatherCell(
                     value = row.humidity?.let { "$it%" } ?: "N/A",
-                    color = if (index == focusedIndex) focusColor else Color.Unspecified,
+                    focused = index == focusedIndex,
                 )
             },
         )
@@ -181,7 +242,7 @@ private fun WeatherResultsTable(
             cell = { (index, row) ->
                 WeatherCell(
                     value = row.airPressure?.toString() ?: "N/A",
-                    color = if (index == focusedIndex) focusColor else Color.Unspecified,
+                    focused = index == focusedIndex,
                 )
             },
         )
@@ -191,7 +252,7 @@ private fun WeatherResultsTable(
             cell = { (index, row) ->
                 WeatherCell(
                     value = row.windDirection?.let { WIND_DIRECTION_MAPPING[it] ?: it } ?: "N/A",
-                    color = if (index == focusedIndex) focusColor else Color.Unspecified,
+                    focused = index == focusedIndex,
                     alignment = Alignment.CenterHorizontally,
                 )
             },
@@ -201,7 +262,7 @@ private fun WeatherResultsTable(
             cell = { (index, row) ->
                 WeatherCell(
                     value = row.windSpeed?.toString() ?: "N/A",
-                    color = if (index == focusedIndex) focusColor else Color.Unspecified,
+                    focused = index == focusedIndex,
                 )
             },
         )
@@ -212,7 +273,7 @@ private fun WeatherResultsTable(
             cell = { (index, row) ->
                 WeatherCell(
                     value = row.weather ?: "N/A",
-                    color = if (index == focusedIndex) focusColor else Color.Unspecified,
+                    focused = index == focusedIndex,
                     paddingRight = 0,
                 )
             },
@@ -228,7 +289,10 @@ private fun WeatherHeading(
 ) {
     Text(
         value = value,
-        modifier = Modifier.fillMaxWidth().padding(right = paddingRight).wrapped().textAlign(alignment),
+        modifier = Modifier.fillMaxWidth()
+            .padding(right = paddingRight)
+            .wrapped()
+            .textAlign(alignment),
         textStyle = TextStyle.Bold + TextStyle.Dim,
     )
 }
@@ -236,16 +300,20 @@ private fun WeatherHeading(
 @Composable
 private fun WeatherCell(
     value: String,
-    color: Color,
+    color: Color = Color.Unspecified,
+    background: Color = Color.Unspecified,
     paddingRight: Int = 1,
     alignment: Alignment.Horizontal = Alignment.End,
+    focused: Boolean = false,
 ) {
     Text(
         value = value,
         color = color,
+        background = if (focused) AppTheme.colorScheme.focused else background,
         modifier = Modifier.fillMaxWidth()
             .padding(right = paddingRight)
             .wrapped()
             .textAlign(alignment),
+        textStyle = if (focused) TextStyle.Bold else TextStyle.Unspecified
     )
 }

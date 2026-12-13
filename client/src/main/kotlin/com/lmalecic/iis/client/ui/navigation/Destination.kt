@@ -10,7 +10,16 @@ enum class Destination(
     val label: String,
     internal val content: @Composable (ScreenViewModels) -> Unit,
 ) {
-    Home("\uF015 ", { HomeScreen(it.home) }),
-    Import("Import", { ImportScreen(it.fileImport) }),
-    WeatherGrpc("Weather", { WeatherGrpcScreen(it.weather) })
+    Home(
+        label = "\uF015 ",
+        content = { HomeScreen(it.home) },
+    ),
+    Import(
+        label = "Import",
+        content = { ImportScreen(it.fileImport) },
+    ),
+    WeatherGrpc(
+        label = "Weather",
+        content = { WeatherGrpcScreen(it.weather) },
+    ),
 }

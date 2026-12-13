@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -22,18 +23,20 @@ enum class FocusAxis { Horizontal, Vertical }
 class FocusNavigation internal constructor(
     val axis: FocusAxis,
     private val exit: () -> (() -> Unit)?,
-    private val enter: () -> Unit,
-    private val exitAtStart: Boolean,
     private val fallbackExit: () -> Unit,
 ) {
     private data class Target(val order: Int, val requestFocus: (restore: Boolean) -> Boolean)
 
     private val targets = mutableMapOf<Any, Target>()
+    private val targetCount = mutableStateOf(0)
     private var current: Any? = null
     private var parent: FocusNavigation? = null
 
     internal fun register(requester: FocusRequester, order: Int) {
-        targets[requester] = Target(order) { requester.requestFocus() }
+        if (targets[requester]?.order != order) {
+            targets[requester] = Target(order) { requester.requestFocus() }
+            targetCount.value = targets.size
+        }
     }
 
     internal fun register(child: FocusNavigation, order: Int) {
@@ -41,10 +44,11 @@ class FocusNavigation internal constructor(
         targets[child] = Target(order) { restore ->
             if (restore) child.requestCurrent() else child.requestFirst()
         }
+        targetCount.value = targets.size
     }
 
     internal fun unregister(target: Any) {
-        targets.remove(target)
+        if (targets.remove(target) != null) targetCount.value = targets.size
         if (current === target) current = null
         if (target is FocusNavigation) target.parent = null
     }
@@ -62,6 +66,30 @@ class FocusNavigation internal constructor(
         targets.values.firstOrNull { it.order == order }?.requestFocus?.invoke(true) ?: false
 
     fun requestCurrent(): Boolean = targets[current]?.requestFocus?.invoke(true) ?: requestFirst()
+
+    internal fun hasTargets(): Boolean =
+        targetCount.value > 0 && targets.keys.any { target ->
+            target !is FocusNavigation || target.hasTargets()
+        }
+
+    /** Save orders instead of requesters, which are detached when the screen leaves composition. */
+    internal fun currentPath(): List<Int> {
+        val target = current ?: return emptyList()
+        val order = targets[target]?.order ?: return emptyList()
+        return listOf(order) + (target as? FocusNavigation)?.currentPath().orEmpty()
+    }
+
+    internal fun requestPath(path: List<Int>): Boolean {
+        val target = targets.entries.firstOrNull { it.value.order == path.firstOrNull() }
+            ?: return requestFirst()
+        val child = target.key as? FocusNavigation
+        val restored = if (child != null) {
+            child.requestPath(path.drop(1))
+        } else {
+            target.value.requestFocus(true)
+        }
+        return restored || requestFirst()
+    }
 
     private fun requestExit() {
         val handler = exit()
@@ -82,8 +110,7 @@ class FocusNavigation internal constructor(
             FocusAxis.Horizontal -> when (event.key) {
                 "ArrowLeft" -> -1
                 "ArrowRight" -> 1
-                "ArrowDown" -> { enter(); return true }
-                "ArrowUp" -> return true
+                "ArrowUp", "ArrowDown" -> return true
                 else -> return false
             }
             FocusAxis.Vertical -> when (event.key) {
@@ -99,8 +126,6 @@ class FocusNavigation internal constructor(
         val next = index + offset
         if (next in ordered.indices) {
             ordered[next].value.requestFocus(true)
-        } else if (offset < 0 && exitAtStart) {
-            requestExit()
         }
         // Consume arrows at either boundary instead of falling through to spatial search.
         return true
@@ -112,15 +137,12 @@ val LocalFocusNavigation = staticCompositionLocalOf<FocusNavigation?> { null }
 @Composable
 fun rememberFocusNavigation(
     axis: FocusAxis,
-    exitAtStart: Boolean = false,
     onExit: (() -> Unit)? = null,
-    onEnter: () -> Unit = {},
 ): FocusNavigation {
     val parent = LocalFocusNavigation.current
     val exit = rememberUpdatedState(onExit)
-    val enter = rememberUpdatedState(onEnter)
-    return remember(axis, exitAtStart, parent) {
-        FocusNavigation(axis, { exit.value }, { enter.value() }, exitAtStart) {
+    return remember(axis, parent) {
+        FocusNavigation(axis, { exit.value }) {
             parent?.requestCurrent()
         }
     }

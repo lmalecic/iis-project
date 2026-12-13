@@ -8,6 +8,7 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.accept
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -23,7 +24,7 @@ interface ContentTypeImportClient {
 }
 
 class ContentTypeRestClient(
-    val baseUrl: String = "http://localhost:8080/api"
+    val baseUrl: String = "http://localhost:8080/api/content-types"
 ) : ContentTypeImportClient, AutoCloseable {
     private val httpClient = HttpClient(CIO) {
         expectSuccess = true
@@ -32,9 +33,9 @@ class ContentTypeRestClient(
         }
     }
 
-    suspend fun getContentTypes(): List<ContentTypeDto> {
-        TODO("Not yet implemented")
-    }
+    suspend fun getContentTypes(): List<ContentTypeDto> = httpClient.get(baseUrl) {
+        accept(ContentType.Application.Json)
+    }.body<List<ContentTypeDto>>()
 
     override suspend fun importFile(file: File): ContentTypeDto {
         val format = when (file.extension.lowercase()) {
@@ -48,7 +49,7 @@ class ContentTypeRestClient(
         }
 
         return try {
-            httpClient.post("$baseUrl/content-types/import") {
+            httpClient.post("$baseUrl/import") {
                 contentType(format)
                 accept(ContentType.Application.Json)
                 setBody(document)

@@ -27,7 +27,6 @@ fun TextButton(
     textStyle: TextStyle = TextStyle.Unspecified,
     disabledTextStyle: TextStyle = TextStyle.Dim,
     focusedTextStyle: TextStyle = TextStyle.Bold,
-    focusedPrefix: String = "> ",
     enabled: Boolean = true,
     focusOrder: Int = 0,
     autoFocus: Boolean = false,
@@ -37,8 +36,8 @@ fun TextButton(
     val showFocus = enabled && focused
 
     Text(
-        value = if (showFocus) "$focusedPrefix$text" else text,
-        color = if (showFocus) AppTheme.colorScheme.primary else Color.Unspecified,
+        value = "[ $text ]",
+        background = if (showFocus) AppTheme.colorScheme.focused else Color.Unspecified,
         textStyle = when {
             !enabled -> disabledTextStyle
             showFocus -> focusedTextStyle

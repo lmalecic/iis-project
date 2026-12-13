@@ -13,6 +13,7 @@ import com.jakewharton.mosaic.testing.runMosaicTest
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Row
+import com.jakewharton.mosaic.ui.TerminalColor
 import com.jakewharton.mosaic.ui.Text
 import com.jakewharton.mosaic.ui.TextStyle
 import kotlin.test.Test
@@ -363,6 +364,40 @@ class AnsiRenderingTest {
 				""".trimMargin().wrapWithAnsiSynchronizedUpdate().replaceLineEndingsWithCRLF(),
 			)
 		}
+	}
+
+	@Test fun themedPaletteSlotsAreKeptInEveryColorMode() {
+		val surface = TextSurface(width = 2, height = 1)
+		surface.replaceText(row = 0, column = 0, text = "A", cellWidth = 1).apply {
+			foreground = TerminalColor.Red
+			background = TerminalColor.BrightBlue
+			underlineColor = TerminalColor.Green
+		}
+		surface.replaceText(row = 0, column = 1, text = "B", cellWidth = 1).apply {
+			foreground = Color.Red
+		}
+
+		assertThat(surface.render(AnsiLevel.TRUECOLOR, supportsKittyUnderlines = false))
+			.isEqualTo("${CSI}31;104;58;5;2mA${CSI}38;2;255;0;0;49;59mB${CSI}0m")
+		assertThat(surface.render(AnsiLevel.ANSI256, supportsKittyUnderlines = false))
+			.isEqualTo("${CSI}31;104;58;5;2mA${CSI}38;5;196;49;59mB${CSI}0m")
+		assertThat(surface.render(AnsiLevel.ANSI16, supportsKittyUnderlines = false))
+			.isEqualTo("${CSI}31;104mA${CSI}91;49;59mB${CSI}0m")
+		assertThat(surface.render(AnsiLevel.NONE, supportsKittyUnderlines = false)).isEqualTo("AB")
+	}
+
+	@Test fun extendedPaletteSlotsKeepTheirIndexOrFallBackToAnsi16() {
+		val surface = TextSurface(width = 1, height = 1)
+		surface.replaceText(row = 0, column = 0, text = "A", cellWidth = 1).apply {
+			foreground = TerminalColor.indexed(196)
+			background = TerminalColor.indexed(255)
+		}
+		val indexed = "${CSI}38;5;196;48;5;255mA${CSI}0m"
+
+		assertThat(surface.render(AnsiLevel.TRUECOLOR, supportsKittyUnderlines = false)).isEqualTo(indexed)
+		assertThat(surface.render(AnsiLevel.ANSI256, supportsKittyUnderlines = false)).isEqualTo(indexed)
+		assertThat(surface.render(AnsiLevel.ANSI16, supportsKittyUnderlines = false))
+			.isEqualTo("${CSI}91;47mA${CSI}0m")
 	}
 
 	@Test fun boldAndDimTransitionsRestoreSharedTerminalIntensity() {

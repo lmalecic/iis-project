@@ -38,7 +38,6 @@ class ImportNavigationTest {
                         val navbarFocus = rememberFocusRequester()
                         val navigation = rememberFocusNavigation(
                             FocusAxis.Vertical,
-                            exitAtStart = true,
                             onExit = { navbarFocus.requestFocus() },
                         )
                         Column(Modifier.width(72).height(12)) {

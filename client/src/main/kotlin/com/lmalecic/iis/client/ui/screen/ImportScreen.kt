@@ -26,6 +26,8 @@ import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.navigationFocusable
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
 import com.lmalecic.iis.client.ui.modifier.verticalScroll
+import com.lmalecic.iis.client.ui.navigation.ControlHelp
+import com.lmalecic.iis.client.ui.navigation.focusControls
 import com.lmalecic.iis.client.ui.state.Status
 import com.lmalecic.iis.client.ui.state.ScrollState
 import com.lmalecic.iis.client.ui.state.rememberScrollState
@@ -85,11 +87,9 @@ internal fun ImportScreenContent(
     FocusNavigationGroup(panes, orderInParent = 0) {
         val controls = rememberFocusNavigation(
             axis = FocusAxis.Vertical,
-            exitAtStart = true,
         )
         val previewNavigation = rememberFocusNavigation(
             axis = FocusAxis.Vertical,
-            exitAtStart = true,
         )
 
         Row(Modifier.fillMaxSize().focusGroup()) {
@@ -98,6 +98,14 @@ internal fun ImportScreenContent(
                     title = "Import",
                     modifier = Modifier.fillMaxHeight()
                         .weight(0.4f)
+                        .focusControls(
+                            listOf(
+                                ControlHelp("↑/↓", "Focus button"),
+                                ControlHelp("↵", "Activate button"),
+                                ControlHelp("→", "Preview"),
+                                ControlHelp("Esc", "Back to tabs"),
+                            ),
+                        )
                         .focusTrap(enabled = pickerOpen),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(1)) {
@@ -127,7 +135,7 @@ internal fun ImportScreenContent(
                         }
                         Column {
                             TextButton(
-                                text = "Choose File...",
+                                text = "Choose file",
                                 focusOrder = 0,
                                 onClick = onChooseFile,
                             )
@@ -148,7 +156,14 @@ internal fun ImportScreenContent(
                     value = preview,
                     scroll = previewScroll,
                     placeholder = previewPlaceholder,
-                    modifier = Modifier.fillMaxHeight().weight(0.6f),
+                    modifier = Modifier.fillMaxHeight().weight(0.6f).focusControls(
+                        listOf(
+                            ControlHelp("↑/↓", "Scroll"),
+                            ControlHelp("PgUp/PgDn", "Page preview"),
+                            ControlHelp("←", "Import controls"),
+                            ControlHelp("Esc", "Back to tabs"),
+                        ),
+                    ),
                 )
             }
         }

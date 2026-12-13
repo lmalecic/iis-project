@@ -6,10 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.jakewharton.mosaic.layout.KeyEvent
 import com.jakewharton.mosaic.modifier.Modifier
-import com.jakewharton.mosaic.text.SpanStyle
-import com.jakewharton.mosaic.text.buildAnnotatedString
-import com.jakewharton.mosaic.text.withStyle
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Row
 import com.jakewharton.mosaic.ui.Text
@@ -35,15 +33,68 @@ fun TextInput(
 ) {
     var focused by remember { mutableStateOf(false) }
 
+    TextInputField(
+        value = value,
+        placeholder = placeholder,
+        active = focused,
+        modifier = modifier.navigationFocusable(
+            order = focusOrder,
+            onFocusChanged = { focused = it.isFocused },
+            onKeyEvent = { event ->
+                focused && value.handleTextInput(event, onValueChange, onSubmit, maxLength)
+            },
+        ),
+    )
+}
+
+internal fun TextInputValue.handleTextInput(
+    event: KeyEvent,
+    onValueChange: (TextInputValue) -> Unit,
+    onSubmit: () -> Unit,
+    maxLength: Int = Int.MAX_VALUE,
+): Boolean {
+    if (event.ctrl || event.alt) return false
+    val position = cursor.coerceIn(0, text.length)
+    val updated = when (event.key) {
+        "ArrowLeft" -> copy(cursor = (position - 1).coerceAtLeast(0))
+        "ArrowRight" -> copy(cursor = (position + 1).coerceAtMost(text.length))
+        "Home" -> copy(cursor = 0)
+        "End" -> copy(cursor = text.length)
+        "Backspace" -> if (position > 0) {
+            TextInputValue(text.removeRange(position - 1, position), position - 1)
+        } else this
+        "Delete" -> if (position < text.length) {
+            TextInputValue(text.removeRange(position, position + 1), position)
+        } else this
+        "Enter" -> {
+            onSubmit()
+            return true
+        }
+        else -> {
+            val character = event.key.singleOrNull() ?: return false
+            if (character !in ' '..'~') return false
+            if (text.length >= maxLength) return true
+            TextInputValue(text.take(position) + character + text.drop(position), position + 1)
+        }
+    }
+
+    onValueChange(updated)
+    return true
+}
+
+@Composable
+internal fun TextInputField(
+    value: TextInputValue,
+    placeholder: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val text = value.text
     val cursor = value.cursor.coerceIn(0, text.length)
 
-    var cursorVisible by remember(focused, text, cursor) {
-        mutableStateOf(true)
-    }
-
-    LaunchedEffect(focused, text, cursor) {
-        if (focused) {
+    var cursorVisible by remember(active, text, cursor) { mutableStateOf(true) }
+    LaunchedEffect(active, text, cursor) {
+        if (active) {
             while (true) {
                 delay(500.milliseconds)
                 cursorVisible = !cursorVisible
@@ -51,62 +102,7 @@ fun TextInput(
         }
     }
 
-    Row(
-        modifier = modifier.navigationFocusable(
-            order = focusOrder,
-            onFocusChanged = { focused = it.isFocused },
-            onKeyEvent = input@{ event ->
-                if (!focused || event.ctrl || event.alt) {
-                    return@input false
-                }
-
-                val updated = when (event.key) {
-                    "ArrowLeft" -> value.copy(cursor = (cursor - 1).coerceAtLeast(0))
-                    "ArrowRight" -> value.copy(cursor = (cursor + 1).coerceAtMost(text.length))
-                    "Home" -> value.copy(cursor = 0)
-                    "End" -> value.copy(cursor = text.length)
-                    "Backspace" -> {
-                        if (cursor > 0) {
-                            TextInputValue(
-                                text.removeRange(cursor - 1, cursor),
-                                cursor - 1
-                            )
-                        } else value
-                    }
-                    "Delete" -> {
-                        if (cursor < text.length) {
-                            TextInputValue(
-                                text.removeRange(cursor, cursor + 1),
-                                cursor,
-                            )
-                        } else value
-                    }
-                    "Enter" -> {
-                        onSubmit()
-                        return@input true
-                    }
-                    else -> {
-                        val character = event.key.singleOrNull()
-                        if (character == null || character !in ' '..'~') {
-                            return@input false
-                        }
-
-                        if (text.length >= maxLength) {
-                            return@input true
-                        }
-
-                        TextInputValue(
-                            text.take(cursor) + character + text.drop(cursor),
-                            cursor + 1,
-                        )
-                    }
-                }
-
-                onValueChange(updated)
-                true
-            },
-        )
-    ) {
+    Row(modifier) {
         val showingPlaceholder = text.isEmpty()
         val displayText = if (showingPlaceholder) placeholder else text
         val textStyle = if (showingPlaceholder) TextStyle.Dim + TextStyle.Italic else TextStyle.Unspecified
@@ -116,7 +112,7 @@ fun TextInput(
             textStyle = TextStyle.Dim
         )
 
-        if (focused) {
+        if (active) {
             Text(
                 value = displayText.take(cursor),
                 textStyle = textStyle,
