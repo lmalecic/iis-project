@@ -26,16 +26,36 @@ internal class HomeViewModel(
     val resultsScroll = ScrollState()
     val fieldsScroll = ScrollState()
 
-    var selectedRow by mutableStateOf<ContentTypeDto?>(null)
-        private set
-    var selectedField by mutableStateOf<FieldDto?>(null)
+    private var selectedRowId by mutableStateOf<String?>(null)
+    val selectedRow: ContentTypeDto?
+        get() = results.firstOrNull { it.id == selectedRowId }
+
+    private var selectedFieldId by mutableStateOf<String?>(null)
+    val selectedField: FieldDto?
+        get() = selectedRow?.fields?.firstOrNull { it.id == selectedFieldId }
+
+    fun selectField(id: String) {
+        selectedFieldId = id
+    }
 
     fun selectRow(row: ContentTypeDto?) {
-        if (selectedRow == row) return
+        if (selectedRowId == row?.id) return
 
-        selectedRow = row
-        selectedField = null
+        selectedRowId = row?.id
+        selectedFieldId = null
         fieldsScroll.scrollTo(0)
+    }
+
+    fun savePreview(id: String, update: (ContentTypeDto) -> ContentTypeDto) {
+        val current = results.firstOrNull { it.id == id } ?: return
+        val updated = update(current)
+        results = results.map { if (it.id == id) updated else it }
+        if (selectedRowId == id) selectedRowId = updated.id
+    }
+
+    fun deletePreview(row: ContentTypeDto) {
+        results = results.filterNot { it.id == row.id }
+        if (selectedRowId == row.id) selectRow(null)
     }
 
     fun fetchContentTypes() {
@@ -54,7 +74,7 @@ internal class HomeViewModel(
                 status = null
                 throw e
             } catch (_: Exception) {
-                status = Status.Error("Could not load temperatures.")
+                status = Status.Error("Could not load content types.")
             }
         }
     }

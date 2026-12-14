@@ -15,11 +15,12 @@ import com.jakewharton.mosaic.focus.focusable
 import com.jakewharton.mosaic.focus.onFocusChanged
 import com.jakewharton.mosaic.layout.KeyEvent
 import com.jakewharton.mosaic.layout.onKeyEvent
+import com.jakewharton.mosaic.layout.onPreviewKeyEvent
 import com.jakewharton.mosaic.modifier.Modifier
 
 enum class FocusAxis { Horizontal, Vertical }
 
-/** Ordered arrow navigation; Tab remains owned by Mosaic. */
+/** Ordered focus navigation for a group of controls. */
 class FocusNavigation internal constructor(
     val axis: FocusAxis,
     private val exit: () -> (() -> Unit)?,
@@ -120,17 +121,33 @@ class FocusNavigation internal constructor(
                 else -> return false
             }
         }
+        return move(target, offset)
+    }
+
+    internal fun cycle(forward: Boolean): Boolean = move(current, if (forward) 1 else -1, wrap = true)
+
+    private fun move(target: Any?, offset: Int, wrap: Boolean = false): Boolean {
         val ordered = orderedTargets()
         val index = ordered.indexOfFirst { it.key === target }
         if (index < 0) return false
         val next = index + offset
-        if (next in ordered.indices) {
-            ordered[next].value.requestFocus(true)
-        }
-        // Consume arrows at either boundary instead of falling through to spatial search.
+        val destination = if (wrap) ordered[next.mod(ordered.size)] else ordered.getOrNull(next)
+        destination?.value?.requestFocus?.invoke(true)
+        // Consume navigation keys at the boundaries of this group.
         return true
     }
 }
+
+/** Cycles Tab and Shift+Tab within the given group. */
+internal fun Modifier.wrapFocusWithTab(navigation: FocusNavigation, enabled: Boolean = true): Modifier =
+    onPreviewKeyEvent { event ->
+        when {
+            !enabled -> false
+            event == KeyEvent("Tab") -> navigation.cycle(forward = true)
+            event == KeyEvent("Tab", shift = true) -> navigation.cycle(forward = false)
+            else -> false
+        }
+    }
 
 val LocalFocusNavigation = staticCompositionLocalOf<FocusNavigation?> { null }
 

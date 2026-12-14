@@ -10,6 +10,7 @@ data class AppColorScheme(
     val primary: Color = Color.Unspecified,
     val error: Color = Color.Unspecified,
     val focused: Color = Color.Unspecified,
+    val danger: Color = Color.Unspecified,
 )
 
 private val LocalAppColorScheme = staticCompositionLocalOf {
@@ -20,6 +21,7 @@ private val DefaultColorScheme = AppColorScheme(
     primary = Color(0xFF,0x02,0x6B),
     error = Color.Red,
     focused = Color(0xFF,0x02,0x6B),
+    danger = Color.Red,
 )
 
 data class BooleanSymbols(

@@ -5,12 +5,16 @@ import com.jakewharton.mosaic.layout.BeyondBoundsLayoutProviderModifierNode
 import com.jakewharton.mosaic.layout.BringIntoViewModifierNode
 import com.jakewharton.mosaic.layout.ContentDrawScope
 import com.jakewharton.mosaic.layout.DrawModifier
+import com.jakewharton.mosaic.layout.IntrinsicMeasurable
 import com.jakewharton.mosaic.layout.LayoutCoordinates
+import com.jakewharton.mosaic.layout.LayoutModifier
+import com.jakewharton.mosaic.layout.Measurable
+import com.jakewharton.mosaic.layout.MeasureResult
+import com.jakewharton.mosaic.layout.MeasureScope
 import com.jakewharton.mosaic.layout.Remeasurement
 import com.jakewharton.mosaic.layout.RemeasurementModifier
 import com.jakewharton.mosaic.layout.bringIntoView
 import com.jakewharton.mosaic.layout.clipToBounds
-import com.jakewharton.mosaic.layout.layout
 import com.jakewharton.mosaic.modifier.Modifier
 import com.jakewharton.mosaic.node.ModifierNodeElement
 import com.jakewharton.mosaic.node.requireLayoutCoordinates
@@ -30,16 +34,32 @@ fun Modifier.verticalScroll(state: ScrollState, showOverflow: Boolean = true): M
         .then(ScrollRelocationElement(state, showOverflow, remeasurement))
         .then(remeasurement)
         .then(OverflowIndicator(state, showOverflow))
-        .layout { measurable, constraints ->
-            check(constraints.hasBoundedHeight) { "verticalScroll requires a bounded height" }
-            val content = measurable.measure(
-                constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-            )
-            val width = constraints.constrainWidth(content.width)
-            val height = constraints.constrainHeight(content.height)
-            state.updateBounds(content.height, height)
-            layout(width, height) { content.place(0, -state.value) }
-        }
+        .then(VerticalScrollViewport(state))
+}
+
+private data class VerticalScrollViewport(val state: ScrollState) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        check(constraints.hasBoundedHeight) { "verticalScroll requires a bounded height" }
+        val content = measurable.measure(
+            constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        )
+        val width = constraints.constrainWidth(content.width)
+        val height = constraints.constrainHeight(content.height)
+        state.updateBounds(content.height, height)
+        return layout(width, height) { content.place(0, -state.value) }
+    }
+
+    override fun minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.minIntrinsicWidth(Constraints.Infinity)
+
+    override fun maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.maxIntrinsicWidth(Constraints.Infinity)
+
+    override fun minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        measurable.minIntrinsicHeight(width)
+
+    override fun maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        measurable.maxIntrinsicHeight(width)
 }
 
 private data class ScrollRelocationElement(

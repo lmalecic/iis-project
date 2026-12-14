@@ -44,7 +44,7 @@ class ImportNavigationTest {
                             Text("$frame")
                             TextButton(
                                 "Enter Import",
-                                { navigation.requestFirst() },
+                                onClick = { navigation.requestFirst() },
                                 autoFocus = true,
                                 focusRequester = navbarFocus,
                             )

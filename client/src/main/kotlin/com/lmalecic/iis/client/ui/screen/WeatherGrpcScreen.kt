@@ -211,6 +211,7 @@ private fun WeatherResultsTable(
             },
         )
         column(
+            fitContents = true,
             header = { WeatherHeading("Temperature") },
             cell = { (index, row) ->
                 val focused = index == focusedIndex
@@ -229,6 +230,7 @@ private fun WeatherResultsTable(
             },
         )
         column(
+            fitContents = true,
             header = { WeatherHeading("Humidity") },
             cell = { (index, row) ->
                 WeatherCell(
@@ -238,6 +240,7 @@ private fun WeatherResultsTable(
             },
         )
         column(
+            fitContents = true,
             header = { WeatherHeading("Air pressure (hPa)") },
             cell = { (index, row) ->
                 WeatherCell(
@@ -247,6 +250,7 @@ private fun WeatherResultsTable(
             },
         )
         column(
+            fitContents = true,
             alignment = Alignment.CenterStart,
             header = { WeatherHeading("Wind direction", alignment = Alignment.CenterHorizontally) },
             cell = { (index, row) ->
@@ -258,6 +262,7 @@ private fun WeatherResultsTable(
             },
         )
         column(
+            fitContents = true,
             header = { WeatherHeading("Wind speed (m/s)") },
             cell = { (index, row) ->
                 WeatherCell(
@@ -267,6 +272,7 @@ private fun WeatherResultsTable(
             },
         )
         column(
+            fitContents = true,
             header = {
                 WeatherHeading("Weather", paddingRight = 0)
             },

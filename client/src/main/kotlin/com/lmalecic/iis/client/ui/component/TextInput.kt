@@ -28,6 +28,7 @@ fun TextInput(
     modifier: Modifier = Modifier,
     maxLength: Int = Int.MAX_VALUE,
     focusOrder: Int = 0,
+    showPrefix: Boolean = true,
     onValueChange: (TextInputValue) -> Unit,
     onSubmit: () -> Unit,
 ) {
@@ -37,6 +38,7 @@ fun TextInput(
         value = value,
         placeholder = placeholder,
         active = focused,
+        showPrefix = showPrefix,
         modifier = modifier.navigationFocusable(
             order = focusOrder,
             onFocusChanged = { focused = it.isFocused },
@@ -88,6 +90,7 @@ internal fun TextInputField(
     placeholder: String,
     active: Boolean,
     modifier: Modifier = Modifier,
+    showPrefix: Boolean = true,
 ) {
     val text = value.text
     val cursor = value.cursor.coerceIn(0, text.length)
@@ -107,10 +110,9 @@ internal fun TextInputField(
         val displayText = if (showingPlaceholder) placeholder else text
         val textStyle = if (showingPlaceholder) TextStyle.Dim + TextStyle.Italic else TextStyle.Unspecified
 
-        Text(
-            value = "> ",
-            textStyle = TextStyle.Dim
-        )
+        if (showPrefix) {
+            Text("> ", textStyle = TextStyle.Dim)
+        }
 
         if (active) {
             Text(
