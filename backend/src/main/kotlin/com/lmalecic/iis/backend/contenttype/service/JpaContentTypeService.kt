@@ -1,7 +1,7 @@
 package com.lmalecic.iis.backend.contenttype.service
 
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
-import com.lmalecic.iis.backend.contenttype.importing.exception.ContentTypeAlreadyExistsException
+import com.lmalecic.iis.backend.contenttype.exception.ContentTypeAlreadyExistsException
 import com.lmalecic.iis.backend.contenttype.mapping.toDto
 import com.lmalecic.iis.backend.contenttype.mapping.toEntity
 import com.lmalecic.iis.backend.contenttype.repository.ContentTypeRepository
@@ -35,7 +35,7 @@ class JpaContentTypeService(
         return this.repository.save(dto.toEntity()).toDto()
     }
 
-    override fun update(dto: ContentTypeDto): ContentTypeDto {
+    override fun update(id: String, dto: ContentTypeDto): ContentTypeDto {
         TODO("Not yet implemented")
     }
 

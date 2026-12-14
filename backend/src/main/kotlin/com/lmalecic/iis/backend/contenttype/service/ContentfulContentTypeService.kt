@@ -30,7 +30,7 @@ class ContentfulContentTypeService(
         TODO("Not yet implemented")
     }
 
-    override fun update(dto: ContentTypeDto): ContentTypeDto {
+    override fun update(id: String, dto: ContentTypeDto): ContentTypeDto {
         TODO("Not yet implemented")
     }
 

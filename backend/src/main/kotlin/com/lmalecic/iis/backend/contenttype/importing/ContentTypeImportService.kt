@@ -1,7 +1,7 @@
 package com.lmalecic.iis.backend.contenttype.importing
 
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
-import com.lmalecic.iis.backend.contenttype.importing.exception.ContentTypeAlreadyExistsException
+import com.lmalecic.iis.backend.contenttype.exception.ContentTypeAlreadyExistsException
 import com.lmalecic.iis.backend.contenttype.importing.json.ContentTypeJsonReader
 import com.lmalecic.iis.backend.contenttype.importing.xml.ContentTypeXmlReader
 import com.lmalecic.iis.backend.contenttype.service.ContentTypeService

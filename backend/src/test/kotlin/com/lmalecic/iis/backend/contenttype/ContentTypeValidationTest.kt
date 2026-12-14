@@ -1,7 +1,7 @@
 package com.lmalecic.iis.backend.contenttype
 
 import com.lmalecic.iis.backend.contenttype.importing.xml.ContentTypeXmlReader
-import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
+import com.lmalecic.iis.backend.contenttype.importing.ImportValidationException
 import com.lmalecic.iis.backend.contenttype.importing.json.ContentTypeJsonReader
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

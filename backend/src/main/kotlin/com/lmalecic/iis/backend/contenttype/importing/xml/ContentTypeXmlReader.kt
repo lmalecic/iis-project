@@ -2,8 +2,8 @@ package com.lmalecic.iis.backend.contenttype.importing.xml
 
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import com.lmalecic.iis.dto.contenttype.field.FieldDto
-import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationError
-import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
+import com.lmalecic.iis.backend.contenttype.importing.ImportValidationError
+import com.lmalecic.iis.backend.contenttype.importing.ImportValidationException
 import jakarta.xml.bind.JAXBContext
 import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Component

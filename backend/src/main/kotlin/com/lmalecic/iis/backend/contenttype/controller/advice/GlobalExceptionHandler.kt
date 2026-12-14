@@ -1,6 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.controller.advice
 
-import com.lmalecic.iis.backend.contenttype.importing.exception.ImportValidationException
+import com.lmalecic.iis.backend.contenttype.importing.ImportValidationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.annotation.ExceptionHandler
