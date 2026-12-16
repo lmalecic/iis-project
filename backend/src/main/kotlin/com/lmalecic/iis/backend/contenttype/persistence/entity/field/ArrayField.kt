@@ -1,9 +1,10 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.field
 
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
-import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.ArrayValidations
-import jakarta.persistence.Embedded
+import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.ArraySizeRule
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Entity
+import jakarta.persistence.OneToOne
 
 @Entity
 abstract class ArrayField(
@@ -11,6 +12,10 @@ abstract class ArrayField(
     identifier: String,
     name: String
 ) : Field(contentType, identifier, name) {
-    @Embedded
-    var validations: ArrayValidations? = null
+    @OneToOne(
+        mappedBy = "field",
+        cascade = [CascadeType.ALL],
+        orphanRemoval = true,
+    )
+    var arraySizeRule: ArraySizeRule? = null
 }

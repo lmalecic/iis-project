@@ -7,33 +7,26 @@ import com.lmalecic.iis.dto.contenttype.rule.RichTextNodesRuleDto
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.RichTextField
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextAssetNodeRestriction
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextEntryNodeRestriction
-import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextNodeRestrictions
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.RichTextNodesRule
 
 fun RichTextNodesRule.toDto() = RichTextNodesRuleDto(
-    embeddedEntryBlock = this.restrictions?.embeddedEntryBlock?.toDto(),
-    embeddedEntryInline = this.restrictions?.embeddedEntryInline?.toDto(),
-    entryHyperlink = this.restrictions?.entryHyperlink?.toDto(),
-    embeddedAssetBlock = this.restrictions?.embeddedAssetBlock?.toDto(),
-    assetHyperlink = this.restrictions?.assetHyperlink?.toDto(),
+    embeddedEntryBlock = this.embeddedEntryBlock?.toDto(),
+    embeddedEntryInline = this.embeddedEntryInline?.toDto(),
+    entryHyperlink = this.entryHyperlink?.toDto(),
+    embeddedAssetBlock = this.embeddedAssetBlock?.toDto(),
+    assetHyperlink = this.assetHyperlink?.toDto(),
 )
 
 fun RichTextNodesRuleDto.toEntity(field: RichTextField) = RichTextNodesRule(
     field = field,
-    restrictions = RichTextNodeRestrictions(
-        embeddedEntryBlock = this.embeddedEntryBlock?.toEntity(),
-        embeddedEntryInline = this.embeddedEntryInline?.toEntity(),
-        entryHyperlink = this.entryHyperlink?.toEntity(),
-        embeddedAssetBlock = this.embeddedAssetBlock?.toEntity(),
-        assetHyperlink = this.assetHyperlink?.toEntity(),
-    )
+    embeddedEntryBlock = this.embeddedEntryBlock?.toEntity(),
+    embeddedEntryInline = this.embeddedEntryInline?.toEntity(),
+    entryHyperlink = this.entryHyperlink?.toEntity(),
+    embeddedAssetBlock = this.embeddedAssetBlock?.toEntity(),
+    assetHyperlink = this.assetHyperlink?.toEntity(),
 )
 
 fun RichTextNodesRule.applyDto(dto: RichTextNodesRuleDto) = apply {
-    this.restrictions = (this.restrictions ?: RichTextNodeRestrictions()).applyDto(dto)
-}
-
-fun RichTextNodeRestrictions.applyDto(dto: RichTextNodesRuleDto) = apply {
     this.embeddedEntryBlock = dto.embeddedEntryBlock?.let {
         this.embeddedEntryBlock?.applyDto(it) ?: it.toEntity()
     }

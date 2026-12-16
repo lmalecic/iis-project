@@ -1,12 +1,12 @@
 package com.lmalecic.iis.backend.contenttype.persistence.mapping.field
 
-import com.lmalecic.iis.dto.contenttype.field.ObjectFieldDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.ObjectField
-import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.ObjectValidations
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.applyDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.applyDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toEntity
+import com.lmalecic.iis.dto.contenttype.field.ObjectFieldDto
+import com.lmalecic.iis.dto.contenttype.validations.ObjectValidationsDto
 
 fun ObjectField.toDto() = ObjectFieldDto(
     id = this.identifier,
@@ -15,7 +15,11 @@ fun ObjectField.toDto() = ObjectFieldDto(
     localized = this.localized,
     disabled = this.disabled,
     omitted = this.omitted,
-    validations = this.validations?.toDto()
+    validations = ObjectValidationsDto(
+        size = this.sizeRule?.toDto(),
+    ).takeIf {
+        it.size != null
+    }
 )
 
 fun ObjectFieldDto.toEntity(contentType: ContentType) = ObjectField(
@@ -23,11 +27,11 @@ fun ObjectFieldDto.toEntity(contentType: ContentType) = ObjectField(
     identifier = this.id,
     name = this.name,
 ).applyFieldProperties(this).apply {
-    validations = this@toEntity.validations?.toEntity(this)
+    sizeRule = this@toEntity.validations?.size?.toEntity(this)
 }
 
 fun ObjectField.applyDto(dto: ObjectFieldDto) = applyFieldUpdate(dto).apply {
-    this.validations = dto.validations?.let {
-        (this.validations ?: ObjectValidations()).applyDto(it, this)
+    this.sizeRule = dto.validations?.size?.let {
+        this.sizeRule?.applyDto(it) ?: it.toEntity(this)
     }
 }

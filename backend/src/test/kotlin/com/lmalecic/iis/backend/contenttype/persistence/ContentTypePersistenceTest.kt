@@ -8,6 +8,7 @@ import com.lmalecic.iis.backend.contenttype.persistence.entity.field.RichTextFie
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolArrayField
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.SymbolField
 import com.lmalecic.iis.backend.contenttype.persistence.entity.localeDefaults.SymbolArrayLocaleDefaults
+import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.ArraySizeRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.AssetFileSizeRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.AssetImageDimensionsRule
 import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.LinkMimetypeGroupRule
@@ -37,8 +38,10 @@ import com.lmalecic.iis.dto.contenttype.rule.RichTextAssetNodeRestrictionDto
 import com.lmalecic.iis.dto.contenttype.rule.RichTextEntryNodeRestrictionDto
 import com.lmalecic.iis.dto.contenttype.rule.RichTextNodesRuleDto
 import com.lmalecic.iis.dto.contenttype.rule.SizeRuleDto
+import com.lmalecic.iis.dto.contenttype.validations.ArrayValidationsDto
 import com.lmalecic.iis.dto.contenttype.validations.AssetValidationsDto
 import com.lmalecic.iis.dto.contenttype.validations.RichTextValidationsDto
+import com.lmalecic.iis.dto.contenttype.validations.SymbolArrayItemValidationsDto
 import com.lmalecic.iis.dto.contenttype.validations.SymbolValidationsDto
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertAll
@@ -73,26 +76,25 @@ class ContentTypePersistenceTest @Autowired constructor(
     private val de = Locale.forLanguageTag("de-DE")
 
     @Test
-    fun `removing an entire validation embeddable deletes all associated rules`() {
+    fun `removing all validations deletes all associated rules`() {
         val original = create<AssetField>(asset(AssetValidationsDto(
             fileSize = AssetFileSizeRuleDto(min = BigInteger.ONE, max = BigInteger.valueOf(4096)),
             imageDimensions = AssetImageDimensionsRuleDto(width = ImageDimensionBoundsDto(min = 100)),
             linkMimetypeGroup = LinkMimetypeGroupRuleDto(mimetypes = mutableSetOf(Mimetype.IMAGE)),
         )))
         val id = assertNotNull(original.id)
-        val validations = assertNotNull(original.validations)
-        assertEquals(id, assertNotNull(validations.fileSize).fieldId)
-        assertEquals(id, assertNotNull(validations.imageDimensions).fieldId)
-        assertEquals(id, assertNotNull(validations.linkMimetypeGroup).fieldId)
+        assertEquals(id, assertNotNull(original.fileSizeRule).fieldId)
+        assertEquals(id, assertNotNull(original.imageDimensionsRule).fieldId)
+        assertEquals(id, assertNotNull(original.linkMimetypeGroupRule).fieldId)
 
         val updated = update<AssetField>(asset(null))
 
         assertEquals(id, updated.id)
         assertAll(
             "Asset validation rules must be removed from both the reloaded graph and database",
-            { assertNull(updated.validations?.fileSize, "File size still associated") },
-            { assertNull(updated.validations?.imageDimensions, "Image dimensions still associated") },
-            { assertNull(updated.validations?.linkMimetypeGroup, "Mimetype group still associated") },
+            { assertNull(updated.fileSizeRule, "File size still associated") },
+            { assertNull(updated.imageDimensionsRule, "Image dimensions still associated") },
+            { assertNull(updated.linkMimetypeGroupRule, "Mimetype group still associated") },
             { assertNull(entityManager.find(AssetFileSizeRule::class.java, id), "File size row still exists") },
             { assertNull(entityManager.find(AssetImageDimensionsRule::class.java, id), "Image dimensions row still exists") },
             { assertNull(entityManager.find(LinkMimetypeGroupRule::class.java, id), "Mimetype group row still exists") },
@@ -106,21 +108,21 @@ class ContentTypePersistenceTest @Autowired constructor(
             regex = RegexRuleDto(pattern = "^[a-z]+$"),
         )))
         val fieldId = assertNotNull(original.id)
-        assertEquals(fieldId, assertNotNull(original.validations?.size).fieldId)
-        assertEquals(fieldId, assertNotNull(original.validations?.regex).fieldId)
+        assertEquals(fieldId, assertNotNull(original.sizeRule).fieldId)
+        assertEquals(fieldId, assertNotNull(original.regexRule).fieldId)
 
         val updated = update<SymbolField>(symbol(SymbolValidationsDto(
             size = SizeRuleDto(min = 3, max = 30, message = "Updated"),
             regex = RegexRuleDto(pattern = "^[A-Z]+$", message = "Uppercase only"),
         )))
         assertEquals(fieldId, updated.id)
-        val size = assertNotNull(updated.validations?.size)
+        val size = assertNotNull(updated.sizeRule)
         assertEquals(fieldId, size.fieldId)
         assertEquals(3L, size.min)
         assertEquals(30L, size.max)
         assertEquals("Updated", size.message)
         assertEquals(30L, assertNotNull(entityManager.find(SizeRule::class.java, fieldId)).max)
-        val regex = assertNotNull(updated.validations?.regex)
+        val regex = assertNotNull(updated.regexRule)
         assertEquals(fieldId, regex.fieldId)
         assertEquals("^[A-Z]+$", regex.pattern)
         assertEquals("Uppercase only", regex.message)
@@ -133,16 +135,16 @@ class ContentTypePersistenceTest @Autowired constructor(
             regex = RegexRuleDto(pattern = "^[a-z]+$"),
         )))
         val fieldId = assertNotNull(original.id)
-        assertEquals(fieldId, assertNotNull(original.validations?.regex).fieldId)
+        assertEquals(fieldId, assertNotNull(original.regexRule).fieldId)
 
         val updated = update<SymbolField>(symbol(SymbolValidationsDto(
             size = SizeRuleDto(min = 2, max = 20),
         )))
         assertEquals(fieldId, updated.id)
-        assertEquals(fieldId, updated.validations?.size?.fieldId)
+        assertEquals(fieldId, updated.sizeRule?.fieldId)
         assertAll(
             "Removing the regex must not leave the old rule in the database",
-            { assertNull(updated.validations?.regex, "Regex still associated") },
+            { assertNull(updated.regexRule, "Regex still associated") },
             { assertNull(entityManager.find(RegexRule::class.java, fieldId), "Regex rule row still exists") },
         )
 
@@ -151,9 +153,9 @@ class ContentTypePersistenceTest @Autowired constructor(
             regex = RegexRuleDto(pattern = "^[A-Z]+$", message = "Uppercase only"),
         )))
         assertEquals(fieldId, recreated.id)
-        assertEquals(fieldId, assertNotNull(recreated.validations?.regex).fieldId)
-        assertEquals("^[A-Z]+$", recreated.validations?.regex?.pattern)
-        assertEquals("Uppercase only", recreated.validations?.regex?.message)
+        assertEquals(fieldId, assertNotNull(recreated.regexRule).fieldId)
+        assertEquals("^[A-Z]+$", recreated.regexRule?.pattern)
+        assertEquals("Uppercase only", recreated.regexRule?.message)
         assertNull(entityManager.find(SizeRule::class.java, fieldId))
     }
 
@@ -168,25 +170,23 @@ class ContentTypePersistenceTest @Autowired constructor(
             entryHyperlink = entryNode(3, "review"),
         )))
         assertEquals(fieldId, withNodes.id)
-        val rule = assertNotNull(withNodes.validations?.nodes)
+        val rule = assertNotNull(withNodes.nodesRule)
         assertEquals(fieldId, rule.fieldId)
-        val initial = assertNotNull(rule.restrictions)
-        val entryId = assertNotNull(initial.embeddedEntryBlock?.id)
-        val assetId = assertNotNull(initial.embeddedAssetBlock?.id)
-        val removedEntryId = assertNotNull(initial.entryHyperlink?.id)
-        assertEquals(entryId, initial.embeddedEntryBlock?.linkContentType?.nodeId)
-        assertEquals(removedEntryId, initial.entryHyperlink?.linkContentType?.nodeId)
+        val entryId = assertNotNull(rule.embeddedEntryBlock?.id)
+        val assetId = assertNotNull(rule.embeddedAssetBlock?.id)
+        val removedEntryId = assertNotNull(rule.entryHyperlink?.id)
+        assertEquals(entryId, rule.embeddedEntryBlock?.linkContentType?.nodeId)
+        assertEquals(removedEntryId, rule.entryHyperlink?.linkContentType?.nodeId)
 
         val updated = update<RichTextField>(richText(RichTextNodesRuleDto(
             embeddedEntryBlock = entryNode(5, "article", "game"),
             embeddedAssetBlock = assetNode(7),
             embeddedEntryInline = entryNode(1, "game"),
         )))
-        val revised = assertNotNull(updated.validations?.nodes)
+        val revised = assertNotNull(updated.nodesRule)
         assertEquals(fieldId, revised.fieldId)
-        val restrictions = assertNotNull(revised.restrictions)
-        val entry = assertNotNull(restrictions.embeddedEntryBlock)
-        val asset = assertNotNull(restrictions.embeddedAssetBlock)
+        val entry = assertNotNull(revised.embeddedEntryBlock)
+        val asset = assertNotNull(revised.embeddedAssetBlock)
         assertEquals(entryId, entry.id)
         assertEquals(5L, entry.size?.max)
         val link = assertNotNull(entry.linkContentType)
@@ -194,8 +194,8 @@ class ContentTypePersistenceTest @Autowired constructor(
         assertEquals(setOf("article", "game"), link.contentTypeIds)
         assertEquals(assetId, asset.id)
         assertEquals(7L, asset.size.max)
-        assertNotNull(restrictions.embeddedEntryInline?.id)
-        assertNull(restrictions.entryHyperlink)
+        assertNotNull(revised.embeddedEntryInline?.id)
+        assertNull(revised.entryHyperlink)
         assertNull(entityManager.find(RichTextEntryNodeRestriction::class.java, removedEntryId))
         assertNull(entityManager.find(RichTextNodeLinkContentTypeRule::class.java, removedEntryId))
 
@@ -204,7 +204,7 @@ class ContentTypePersistenceTest @Autowired constructor(
             embeddedEntryBlock = RichTextEntryNodeRestrictionDto(size = SizeRuleDto(max = 6)),
             embeddedEntryInline = entryNode(1, "game"),
         )))
-        val remaining = assertNotNull(withoutLink.validations?.nodes?.restrictions)
+        val remaining = assertNotNull(withoutLink.nodesRule)
         assertEquals(entryId, remaining.embeddedEntryBlock?.id)
         assertEquals(6L, remaining.embeddedEntryBlock?.size?.max)
         assertNull(remaining.embeddedEntryBlock?.linkContentType)
@@ -219,22 +219,117 @@ class ContentTypePersistenceTest @Autowired constructor(
             assetHyperlink = assetNode(3),
         )))
         val fieldId = assertNotNull(original.id)
-        val restrictions = assertNotNull(original.validations?.nodes?.restrictions)
-        val entryId = assertNotNull(restrictions.embeddedEntryBlock?.id)
-        val assetId = assertNotNull(restrictions.assetHyperlink?.id)
+        val rule = assertNotNull(original.nodesRule)
+        val entryId = assertNotNull(rule.embeddedEntryBlock?.id)
+        val assetId = assertNotNull(rule.assetHyperlink?.id)
 
         // Keep a size validation so this specifically removes the nodes rule.
         val updated = update<RichTextField>(richText(null))
         assertEquals(fieldId, updated.id)
-        assertNotNull(updated.validations?.size)
+        assertNotNull(updated.sizeRule)
         assertAll(
             "The nodes rule and its nested entities must be removed",
-            { assertNull(updated.validations?.nodes, "Nodes rule still associated") },
+            { assertNull(updated.nodesRule, "Nodes rule still associated") },
             { assertNull(entityManager.find(RichTextNodesRule::class.java, fieldId), "Nodes rule row still exists") },
             { assertNull(entityManager.find(RichTextEntryNodeRestriction::class.java, entryId), "Entry restriction row still exists") },
             { assertNull(entityManager.find(RichTextNodeLinkContentTypeRule::class.java, entryId), "Nested link rule row still exists") },
             { assertNull(entityManager.find(RichTextAssetNodeRestriction::class.java, assetId), "Asset restriction row still exists") },
         )
+    }
+
+    @Test
+    fun `all rich text node restrictions can be removed without deleting the nodes rule`() {
+        val original = create<RichTextField>(richText(RichTextNodesRuleDto(
+            embeddedEntryBlock = entryNode(2, "article"),
+            embeddedEntryInline = entryNode(3, "review"),
+            entryHyperlink = entryNode(4, "game"),
+            embeddedAssetBlock = assetNode(5),
+            assetHyperlink = assetNode(6),
+        )))
+        val fieldId = assertNotNull(original.id)
+        val rule = assertNotNull(original.nodesRule)
+        val entryIds = listOf(
+            assertNotNull(rule.embeddedEntryBlock?.id),
+            assertNotNull(rule.embeddedEntryInline?.id),
+            assertNotNull(rule.entryHyperlink?.id),
+        )
+        val assetIds = listOf(
+            assertNotNull(rule.embeddedAssetBlock?.id),
+            assertNotNull(rule.assetHyperlink?.id),
+        )
+        assertEquals(fieldId, rule.fieldId)
+        entryIds.forEach { id ->
+            assertNotNull(entityManager.find(RichTextNodeLinkContentTypeRule::class.java, id))
+        }
+
+        val updated = update<RichTextField>(richText(RichTextNodesRuleDto()))
+        assertEquals(fieldId, updated.id)
+        val remaining = assertNotNull(updated.nodesRule)
+        assertEquals(fieldId, remaining.fieldId)
+        assertNotNull(entityManager.find(RichTextNodesRule::class.java, fieldId))
+        assertAll(
+            "All node restrictions must be removed while retaining the nodes rule",
+            { assertNull(remaining.embeddedEntryBlock) },
+            { assertNull(remaining.embeddedEntryInline) },
+            { assertNull(remaining.entryHyperlink) },
+            { assertNull(remaining.embeddedAssetBlock) },
+            { assertNull(remaining.assetHyperlink) },
+        )
+        entryIds.forEach { id ->
+            assertNull(entityManager.find(RichTextEntryNodeRestriction::class.java, id))
+            assertNull(entityManager.find(RichTextNodeLinkContentTypeRule::class.java, id))
+        }
+        assetIds.forEach { id ->
+            assertNull(entityManager.find(RichTextAssetNodeRestriction::class.java, id))
+        }
+
+        val dto = assertNotNull(service.findById(contentTypeId)).fields.single() as RichTextFieldDto
+        assertEquals(RichTextNodesRuleDto(), dto.validations?.nodes)
+
+        val recreated = update<RichTextField>(richText(RichTextNodesRuleDto(
+            entryHyperlink = entryNode(1, "review"),
+        )))
+        assertEquals(fieldId, recreated.nodesRule?.fieldId)
+        assertNotNull(recreated.nodesRule?.entryHyperlink?.id)
+    }
+
+    @Test
+    fun `array and item validation rules can be removed independently`() {
+        val original = create<SymbolArrayField>(SymbolArrayFieldDto(
+            id = "field", name = "Field",
+            validations = ArrayValidationsDto(size = SizeRuleDto(max = 5)),
+            itemValidations = SymbolArrayItemValidationsDto(size = SizeRuleDto(max = 20)),
+        ))
+        val fieldId = assertNotNull(original.id)
+        assertEquals(fieldId, assertNotNull(original.arraySizeRule).fieldId)
+        assertEquals(fieldId, assertNotNull(original.itemSizeRule).fieldId)
+        assertEquals(5L, original.arraySizeRule?.max)
+        assertEquals(20L, original.itemSizeRule?.max)
+
+        val updated = update<SymbolArrayField>(SymbolArrayFieldDto(
+            id = "field", name = "Field",
+            itemValidations = SymbolArrayItemValidationsDto(size = SizeRuleDto(max = 30)),
+        ))
+        assertEquals(fieldId, updated.id)
+        assertNull(updated.arraySizeRule)
+        assertNull(entityManager.find(ArraySizeRule::class.java, fieldId))
+        assertEquals(fieldId, updated.itemSizeRule?.fieldId)
+        assertEquals(30L, updated.itemSizeRule?.max)
+        val dto = assertNotNull(service.findById(contentTypeId)).fields.single() as SymbolArrayFieldDto
+        assertNull(dto.validations)
+        assertEquals(30L, dto.itemValidations?.size?.max)
+
+        val recreated = update<SymbolArrayField>(SymbolArrayFieldDto(
+            id = "field", name = "Field",
+            validations = ArrayValidationsDto(size = SizeRuleDto(max = 10)),
+        ))
+        assertEquals(fieldId, recreated.arraySizeRule?.fieldId)
+        assertEquals(10L, recreated.arraySizeRule?.max)
+        assertNull(recreated.itemSizeRule)
+        assertNull(entityManager.find(SizeRule::class.java, fieldId))
+        val recreatedDto = assertNotNull(service.findById(contentTypeId)).fields.single() as SymbolArrayFieldDto
+        assertEquals(10L, recreatedDto.validations?.size?.max)
+        assertNull(recreatedDto.itemValidations)
     }
 
     @Test

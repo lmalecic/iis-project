@@ -1,20 +1,15 @@
 package com.lmalecic.iis.backend.contenttype.persistence.mapping.field
 
-import com.lmalecic.iis.dto.contenttype.field.DateFieldDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.defaultValues.toDefaultValuesDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.defaultValues.toEntity
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.DateField
-import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.DateValidations
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.defaultValues.applyDto
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.defaultValues.toDefaultValuesDto
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.defaultValues.toEntity
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.field.applyFieldProperties
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.applyDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toEntity
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.applyDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toEntity
+import com.lmalecic.iis.dto.contenttype.field.DateFieldDto
+import com.lmalecic.iis.dto.contenttype.validations.DateValidationsDto
 
 fun DateField.toDto() = DateFieldDto(
     id = this.identifier,
@@ -24,7 +19,11 @@ fun DateField.toDto() = DateFieldDto(
     disabled = this.disabled,
     omitted = this.omitted,
     defaultValues = this.defaultValueByLocale.toDefaultValuesDto(),
-    validations = this.validations?.toDto()
+    validations = DateValidationsDto(
+        dateRange = this.dateRangeRule?.toDto(),
+    ).takeIf {
+        it.dateRange != null
+    }
 )
 
 fun DateFieldDto.toEntity(contentType: ContentType) = DateField(
@@ -32,7 +31,7 @@ fun DateFieldDto.toEntity(contentType: ContentType) = DateField(
     identifier = this.id,
     name = this.name,
 ).applyFieldProperties(this).apply {
-    validations = this@toEntity.validations?.toEntity(this)
+    dateRangeRule = this@toEntity.validations?.dateRange?.toEntity(this)
 
     this@toEntity.defaultValues?.let {
         defaultValueByLocale = it.toEntity()
@@ -40,8 +39,8 @@ fun DateFieldDto.toEntity(contentType: ContentType) = DateField(
 }
 
 fun DateField.applyDto(dto: DateFieldDto) = applyFieldUpdate(dto).apply {
-    this.validations = dto.validations?.let {
-        (this.validations ?: DateValidations()).applyDto(it, this)
+    this.dateRangeRule = dto.validations?.dateRange?.let {
+        this.dateRangeRule?.applyDto(it) ?: it.toEntity(this)
     }
 
     this.defaultValueByLocale.applyDto(

@@ -1,16 +1,14 @@
 package com.lmalecic.iis.backend.contenttype.persistence.mapping.field
 
-import com.lmalecic.iis.dto.contenttype.field.EntryArrayFieldDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toEntity
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
 import com.lmalecic.iis.backend.contenttype.persistence.entity.field.EntryArrayField
-import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.ArrayValidations
-import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.EntryValidations
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.field.applyFieldProperties
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.applyDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toDto
-import com.lmalecic.iis.backend.contenttype.persistence.mapping.validations.toEntity
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.applyDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toArrayEntity
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.rule.toEntity
+import com.lmalecic.iis.dto.contenttype.field.EntryArrayFieldDto
+import com.lmalecic.iis.dto.contenttype.validations.ArrayValidationsDto
+import com.lmalecic.iis.dto.contenttype.validations.EntryValidationsDto
 
 fun EntryArrayField.toDto() = EntryArrayFieldDto(
     id = this.identifier,
@@ -19,8 +17,16 @@ fun EntryArrayField.toDto() = EntryArrayFieldDto(
     localized = this.localized,
     disabled = this.disabled,
     omitted = this.omitted,
-    validations = this.validations?.toDto(),
-    itemValidations = this.itemValidations?.toDto(),
+    validations = ArrayValidationsDto(
+        size = this.arraySizeRule?.toDto(),
+    ).takeIf {
+        it.size != null
+    },
+    itemValidations = EntryValidationsDto(
+        linkContentType = this.itemLinkContentTypeRule?.toDto(),
+    ).takeIf {
+        it.linkContentType != null
+    },
 )
 
 fun EntryArrayFieldDto.toEntity(contentType: ContentType) = EntryArrayField(
@@ -28,16 +34,16 @@ fun EntryArrayFieldDto.toEntity(contentType: ContentType) = EntryArrayField(
     identifier = this.id,
     name = this.name,
 ).applyFieldProperties(this).apply {
-    validations = this@toEntity.validations?.toEntity(this)
-    itemValidations = this@toEntity.itemValidations?.toEntity(this)
+    arraySizeRule = this@toEntity.validations?.size?.toArrayEntity(this)
+    itemLinkContentTypeRule = this@toEntity.itemValidations?.linkContentType?.toEntity(this)
 }
 
 fun EntryArrayField.applyDto(dto: EntryArrayFieldDto) = applyFieldUpdate(dto).apply {
-    this.validations = dto.validations?.let {
-        (this.validations ?: ArrayValidations()).applyDto(it, this)
+    this.arraySizeRule = dto.validations?.size?.let {
+        this.arraySizeRule?.applyDto(it) ?: it.toArrayEntity(this)
     }
 
-    this.itemValidations = dto.itemValidations?.let {
-        (this.itemValidations ?: EntryValidations()).applyDto(it, this)
+    this.itemLinkContentTypeRule = dto.itemValidations?.linkContentType?.let {
+        this.itemLinkContentTypeRule?.applyDto(it) ?: it.toEntity(this)
     }
 }

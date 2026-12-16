@@ -1,9 +1,10 @@
 package com.lmalecic.iis.backend.contenttype.persistence.entity.field
 
 import com.lmalecic.iis.backend.contenttype.persistence.entity.ContentType
-import com.lmalecic.iis.backend.contenttype.persistence.entity.validations.ObjectValidations
-import jakarta.persistence.Embedded
+import com.lmalecic.iis.backend.contenttype.persistence.entity.rule.SizeRule
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Entity
+import jakarta.persistence.OneToOne
 
 @Entity
 class ObjectField(
@@ -11,6 +12,10 @@ class ObjectField(
     identifier: String,
     name: String
 ) : Field(contentType, identifier, name) {
-    @Embedded
-    var validations: ObjectValidations? = null
+    @OneToOne(
+        mappedBy = "field",
+        cascade = [CascadeType.ALL],
+        orphanRemoval = true,
+    )
+    var sizeRule: SizeRule? = null
 }

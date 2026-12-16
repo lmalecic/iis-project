@@ -22,16 +22,6 @@ class RichTextNodesRule(
     @JoinColumn(name = "field_id", nullable = false)
     var field: RichTextField,
 
-    @Embedded
-    var restrictions: RichTextNodeRestrictions? = null,
-) {
-    @Id
-    var fieldId: Long? = null
-        protected set
-}
-
-@Embeddable
-class RichTextNodeRestrictions(
     @OneToOne(cascade = [CascadeType.ALL], orphanRemoval = true)
     var embeddedEntryBlock: RichTextEntryNodeRestriction? = null,
 
@@ -46,8 +36,11 @@ class RichTextNodeRestrictions(
 
     @OneToOne(cascade = [CascadeType.ALL], orphanRemoval = true)
     var assetHyperlink: RichTextAssetNodeRestriction? = null,
-
-)
+) {
+    @Id
+    var fieldId: Long? = null
+        protected set
+}
 
 @Entity
 @Table(
