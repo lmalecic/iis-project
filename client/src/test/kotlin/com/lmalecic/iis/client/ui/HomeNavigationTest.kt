@@ -173,16 +173,19 @@ class HomeNavigationTest {
 
                 enterEdit("Name")
                 assertTrue("Name: Persony" in press('y'.code))
-                press(KeyboardEvent.Down)
-                assertTrue("Identifier: person-id2" in press('2'.code))
+                press(KeyboardEvent.Down) // Name → Description skips Identifier.
+                val descriptionEdit = press('2'.code)
+                assertTrue("Identifier: person-id " in descriptionEdit, descriptionEdit)
+                assertTrue("Description: A registered person2" in descriptionEdit, descriptionEdit)
+                press(127) // Restore the original description before saving.
                 press(9)
                 press(13)
                 assertTrue(rows.last().name == "Persony")
-                assertTrue(rows.last().id == "person-id2")
+                assertTrue(rows.last().id == "person-id")
                 assertTrue(rows.last().fields.map { it.id } == listOf("firstName", "lastName"))
 
                 enterEdit("Name")
-                repeat(2) { press(KeyboardEvent.Down) } // Name → Identifier → Description.
+                press(KeyboardEvent.Down) // Name → Description.
                 val firstField = fieldPane(press(KeyboardEvent.Down))
                 assertTrue(selectedFieldId == null)
                 assertTrue("Identifier: firstName" in firstField, firstField)
@@ -232,7 +235,7 @@ class HomeNavigationTest {
                 assertTrue(rows.last().description == "A registered person!")
                 assertTrue(rows.last().fields.first().let { it.disabled && it.omitted })
                 enterEdit("Name")
-                repeat(3) { press(KeyboardEvent.Down) }
+                repeat(2) { press(KeyboardEvent.Down) }
                 val reopened = fieldPane(press(13))
                 assertTrue(hasButton(reopened, "Show") && hasButton(reopened, "Include"), reopened)
 
@@ -309,7 +312,7 @@ class HomeNavigationTest {
                 assertTrue(rows.last().displayField == "firstName")
 
                 enterEdit("Name")
-                repeat(3) { press(KeyboardEvent.Down) }
+                repeat(2) { press(KeyboardEvent.Down) }
                 val restored = fieldPane(press(13))
                 assertTrue("Identifier: firstName" in restored && "Required: ❌" in restored, restored)
                 assertTrue(hasButton(restored, "Show") && hasButton(restored, "Include"), restored)
@@ -338,7 +341,7 @@ class HomeNavigationTest {
                 assertTrue(rows.last().fields.last().omitted)
 
                 enterEdit("Name")
-                repeat(3) { press(KeyboardEvent.Down) }
+                repeat(2) { press(KeyboardEvent.Down) }
                 press(9) // First field → last field.
                 val savedOmission = fieldPane(press(13))
                 assertTrue(hasButton(savedOmission, "Delete") && "Save changes first." !in savedOmission, savedOmission)
@@ -425,7 +428,7 @@ class HomeNavigationTest {
                 press(13, "Esc Actions", "Esc Content types")
                 press(9, "Esc Cancel edit", "Esc Actions")
                 press(9, "Esc Actions", "Esc Cancel edit", KeyboardEvent.ModifierShift)
-                repeat(2) { press(KeyboardEvent.Down, "Esc Actions", "Browse fields") }
+                press(KeyboardEvent.Down, "Esc Actions", "Browse fields")
                 press(KeyboardEvent.Down, "Browse fields", "Esc Actions")
                 press(KeyboardEvent.Up, "Esc Actions", "Browse fields")
                 press(KeyboardEvent.Down, "Browse fields", "Esc Actions")

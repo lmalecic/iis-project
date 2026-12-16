@@ -17,7 +17,11 @@ import com.jakewharton.mosaic.layout.fillMaxWidth
 import com.jakewharton.mosaic.layout.onPreviewKeyEvent
 import com.jakewharton.mosaic.layout.padding
 import com.jakewharton.mosaic.modifier.Modifier
+import com.jakewharton.mosaic.text.SpanStyle
+import com.jakewharton.mosaic.text.buildAnnotatedString
+import com.jakewharton.mosaic.text.withStyle
 import com.jakewharton.mosaic.ui.Alignment
+import com.jakewharton.mosaic.ui.Arrangement
 import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Row
@@ -138,28 +142,42 @@ internal fun HomePanes(
                     }
                     results.forEachIndexed { index, row ->
                         key(row.id) {
-                            val selected = row.id == selectedRow?.id
-                            Text(
-                                value = row.name,
-                                modifier = Modifier.fillMaxWidth().navigationFocusable(
-                                    order = index,
-                                    onFocusChanged = { if (it.isFocused) onRowSelected(row) },
-                                    onKeyEvent = { event ->
-                                        if (event.key == "Enter" && !event.ctrl && !event.alt && !event.shift) {
-                                            details.requestFirst()
-                                            true
-                                        } else {
-                                            false
+                            Row(horizontalArrangement = Arrangement.spacedBy(1)) {
+                                val selected = row.id == selectedRow?.id
+                                Text(
+                                    value = buildAnnotatedString {
+                                        withStyle(
+                                            SpanStyle(
+                                                textStyle = if (selected) TextStyle.Bold else TextStyle.Unspecified,
+                                                background = if (selected && (explorerFocused || detailsFocused || fieldsFocused || fieldDetailsFocused)) {
+                                                    AppTheme.colorScheme.focused
+                                                } else {
+                                                    Color.Unspecified
+                                                },
+                                            )
+                                        ) {
+                                            append(row.name)
+                                        }
+
+                                        withStyle(SpanStyle(textStyle = TextStyle.Dim + TextStyle.Italic)) {
+                                            append(" (${row.id})")
                                         }
                                     },
-                                ),
-                                background = if (selected && (explorerFocused || detailsFocused || fieldsFocused || fieldDetailsFocused)) {
-                                    AppTheme.colorScheme.focused
-                                } else {
-                                    Color.Unspecified
-                                },
-                                textStyle = if (selected) TextStyle.Bold else TextStyle.Unspecified,
-                            )
+                                    modifier = Modifier.wrapped()
+                                        .navigationFocusable(
+                                            order = index,
+                                            onFocusChanged = { if (it.isFocused) onRowSelected(row) },
+                                            onKeyEvent = { event ->
+                                                if (event.key == "Enter" && !event.ctrl && !event.alt && !event.shift) {
+                                                    details.requestFirst()
+                                                    true
+                                                } else {
+                                                    false
+                                                }
+                                            },
+                                        ),
+                                )
+                            }
                         }
                     }
                 }
@@ -168,7 +186,7 @@ internal fun HomePanes(
 
         Column(Modifier.fillMaxHeight().weight(0.75f)) {
             BorderedTitledBox(
-                title = "Details",
+                title = "Content Type details",
                 modifier = Modifier.fillMaxWidth()
                     .onFocusChanged { detailsFocused = it.hasFocus }
                     .focusGroup(),
@@ -191,7 +209,6 @@ internal fun HomePanes(
                                 }
                                 draftFieldId = if (editing) selectedField?.id else null
                             },
-                            identifierInUse = { id -> results.any { it.id != selectedRow.id && it.id == id } },
                             onEnterFields = fields::requestFirst,
                             onSave = { update ->
                                 editDraft?.let { draft ->
@@ -334,26 +351,18 @@ private fun ContentTypeDetails(
     row: ContentTypeDto,
     editing: Boolean,
     onEditingChange: (Boolean) -> Unit,
-    identifierInUse: (String) -> Boolean,
     onEnterFields: () -> Boolean,
     onSave: ((ContentTypeDto) -> ContentTypeDto) -> Unit,
     onDelete: () -> Unit,
 ) {
     var confirmingDelete by remember(row.id) { mutableStateOf(false) }
     var name by remember { mutableStateOf(TextInputValue()) }
-    var identifier by remember { mutableStateOf(TextInputValue()) }
     var description by remember { mutableStateOf(TextInputValue()) }
     val actions = rememberFocusNavigation(FocusAxis.Vertical)
     val details = rememberFocusNavigation(FocusAxis.Vertical)
     FocusFirstDetailOnEdit(editing, details)
 
-    val id = identifier.text.trim()
     val updatedName = name.text.trim()
-    val identifierError = when {
-        id.isEmpty() -> "Identifier is required."
-        identifierInUse(id) -> "Identifier is already in use."
-        else -> null
-    }
     val finishEditing = {
         actions.requestFirst()
         onEditingChange(false)
@@ -366,6 +375,10 @@ private fun ContentTypeDetails(
                     .detailEditorKeys(editing, actions::requestCurrent) { actions.requestCurrent() }
                     .focusControls(detailHelp(editing, backLabel = "Actions")),
             ) {
+                Row {
+                    DetailLabel("Id")
+                    Text(row.id)
+                }
                 DetailText(
                     label = "Name",
                     value = if (editing) name else TextInputValue(row.name),
@@ -378,21 +391,10 @@ private fun ContentTypeDetails(
                     Text("Name is required.", color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
                 }
                 DetailText(
-                    label = "Identifier",
-                    value = if (editing) identifier else TextInputValue(row.id),
-                    editing = editing,
-                    order = 1,
-                    maxLength = 64,
-                    onValueChange = { identifier = it },
-                )
-                if (editing && identifierError != null) {
-                    Text(identifierError, color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
-                }
-                DetailText(
                     label = "Description",
                     value = if (editing) description else TextInputValue(row.description.orEmpty()),
                     editing = editing,
-                    order = 2,
+                    order = 1,
                     placeholder = "No description",
                     maxLength = 500,
                     modifier = Modifier.onPreviewKeyEvent { event ->
@@ -414,19 +416,16 @@ private fun ContentTypeDetails(
                     focusOrder = 0,
                     onClick = {
                         if (editing) {
-                            when {
-                                updatedName.isEmpty() -> details.requestFocus(0)
-                                identifierError != null -> details.requestFocus(1)
-                                else -> {
-                                    onSave { current ->
-                                        current.copy(id = id, name = updatedName, description = description.text.ifBlank { null })
-                                    }
-                                    finishEditing()
+                            if (updatedName.isEmpty()) {
+                                details.requestFocus(0)
+                            } else {
+                                onSave { current ->
+                                    current.copy(name = updatedName, description = description.text.ifBlank { null })
                                 }
+                                finishEditing()
                             }
                         } else {
                             name = TextInputValue(row.name)
-                            identifier = TextInputValue(row.id)
                             description = TextInputValue(row.description.orEmpty())
                             onEditingChange(true)
                         }
@@ -581,8 +580,8 @@ private fun FieldDetails(
     val id = identifier.text.trim()
     val updatedName = name.text.trim()
     val identifierError = when {
-        id.isEmpty() -> "Identifier is required."
-        identifierInUse(id) -> "Identifier is already in use."
+        id.isEmpty() -> "Id is required."
+        identifierInUse(id) -> "Id is already in use."
         else -> null
     }
     val finishEditing = {
@@ -609,7 +608,7 @@ private fun FieldDetails(
                         .verticalScroll(scroll),
                 ) {
                     DetailText(
-                        label = "Identifier",
+                        label = "Id",
                         value = if (editing) identifier else TextInputValue(field.id),
                         editing = editing,
                         order = 0,
@@ -752,7 +751,7 @@ private fun FieldsTable(
         )
 
         column(
-            header = { TableHeading("Identifier") },
+            header = { TableHeading("Id") },
             cell = { (_, field) ->
                 TableCell(
                     value = field.id,
