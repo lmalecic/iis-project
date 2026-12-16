@@ -1,5 +1,6 @@
 package com.lmalecic.iis.backend.contenttype.controller.advice
 
+import com.lmalecic.iis.backend.contenttype.exception.InvalidContentTypeException
 import com.lmalecic.iis.backend.contenttype.importing.ImportValidationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
@@ -10,11 +11,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 class GlobalExceptionHandler {
 
     @ExceptionHandler(ImportValidationException::class)
-    fun handleImportValidation(error: ImportValidationException): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.UNPROCESSABLE_CONTENT,
-            error.message.orEmpty()
-        ).apply {
-            setProperty("errors", error.errors)
-        }
+    fun handleImportValidation(exception: ImportValidationException): ProblemDetail = ProblemDetail.forStatusAndDetail(
+        HttpStatus.UNPROCESSABLE_CONTENT,
+        exception.message.orEmpty()
+    ).apply {
+        setProperty("errors", exception.errors)
+    }
+
+    @ExceptionHandler(InvalidContentTypeException::class)
+    fun handleInvalidContentTypeException(exception: InvalidContentTypeException): ProblemDetail = ProblemDetail.forStatusAndDetail(
+        HttpStatus.UNPROCESSABLE_CONTENT,
+        exception.message.orEmpty()
+    )
 }

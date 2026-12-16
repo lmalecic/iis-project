@@ -2,11 +2,16 @@ package com.lmalecic.iis.backend.contenttype.service
 
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import com.lmalecic.iis.backend.contenttype.exception.ContentTypeAlreadyExistsException
-import com.lmalecic.iis.backend.contenttype.mapping.toDto
-import com.lmalecic.iis.backend.contenttype.mapping.toEntity
+import com.lmalecic.iis.backend.contenttype.exception.ResourceNotFoundException
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.applyDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.toDto
+import com.lmalecic.iis.backend.contenttype.persistence.mapping.toEntity
 import com.lmalecic.iis.backend.contenttype.repository.ContentTypeRepository
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import kotlin.jvm.optionals.getOrNull
 
 @Service
 @ConditionalOnProperty(
@@ -17,16 +22,19 @@ import org.springframework.stereotype.Service
 class JpaContentTypeService(
     private val repository: ContentTypeRepository
 ) : ContentTypeService {
+
+    @Transactional(readOnly = true)
     override fun findAll(): List<ContentTypeDto> = this.repository.findAll()
         .map { it.toDto() }
 
-    override fun findById(id: String): ContentTypeDto? {
-        TODO("Not yet implemented")
-    }
+    @Transactional(readOnly = true)
+    override fun findById(id: String): ContentTypeDto? = this.repository.findByIdOrNull(id)
+        ?.toDto()
 
-    override fun existsById(id: String): Boolean =
-        repository.existsById(id)
+    @Transactional(readOnly = true)
+    override fun existsById(id: String): Boolean = this.repository.existsById(id)
 
+    @Transactional
     override fun create(dto: ContentTypeDto): ContentTypeDto {
         if (this.existsById(dto.id)) {
             throw ContentTypeAlreadyExistsException(dto.id)
@@ -35,11 +43,12 @@ class JpaContentTypeService(
         return this.repository.save(dto.toEntity()).toDto()
     }
 
-    override fun update(id: String, dto: ContentTypeDto): ContentTypeDto {
-        TODO("Not yet implemented")
-    }
+    @Transactional
+    override fun update(id: String, dto: ContentTypeDto): ContentTypeDto = this.repository.findByIdOrNull(id)?.applyDto(dto)?.toDto()
+        ?: throw ResourceNotFoundException("Content Type $id not found.")
 
-    override fun deleteById(id: String): ContentTypeDto? {
-        TODO("Not yet implemented")
-    }
+    @Transactional
+    override fun deleteById(id: String): ContentTypeDto? = this.repository.findByIdOrNull(id)
+        ?.also { this.repository.delete(it) }
+        ?.toDto()
 }
