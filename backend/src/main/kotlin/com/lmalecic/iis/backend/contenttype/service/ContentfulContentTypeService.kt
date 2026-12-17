@@ -2,6 +2,7 @@ package com.lmalecic.iis.backend.contenttype.service
 
 import com.lmalecic.iis.backend.contenttype.contentful.ContentfulClient
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.ContentTypeUpdateDto
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
 
@@ -30,7 +31,7 @@ class ContentfulContentTypeService(
         TODO("Not yet implemented")
     }
 
-    override fun update(id: String, dto: ContentTypeDto): ContentTypeDto {
+    override fun update(id: String, dto: ContentTypeUpdateDto): ContentTypeDto {
         TODO("Not yet implemented")
     }
 

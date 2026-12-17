@@ -4,6 +4,7 @@ import com.lmalecic.iis.backend.contenttype.exception.ResourceNotFoundException
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
 import com.lmalecic.iis.backend.contenttype.importing.ContentTypeImportService
 import com.lmalecic.iis.backend.contenttype.service.ContentTypeService
+import com.lmalecic.iis.dto.contenttype.ContentTypeUpdateDto
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -38,7 +39,7 @@ class ContentTypeController(
     fun createContentType(@RequestBody dto: ContentTypeDto): ContentTypeDto = this.contentTypeService.create(dto)
 
     @PutMapping("/{id}")
-    fun updateContentType(@PathVariable id: String, @RequestBody dto: ContentTypeDto) = this.contentTypeService.update(id, dto)
+    fun updateContentType(@PathVariable id: String, @RequestBody dto: ContentTypeUpdateDto) = this.contentTypeService.update(id, dto)
 
     @DeleteMapping("/{id}")
     fun deleteContentType(@PathVariable id: String) = this.contentTypeService.deleteById(id)

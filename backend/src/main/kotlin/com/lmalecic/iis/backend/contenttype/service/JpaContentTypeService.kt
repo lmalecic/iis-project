@@ -7,6 +7,7 @@ import com.lmalecic.iis.backend.contenttype.persistence.mapping.applyDto
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.toDto
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.toEntity
 import com.lmalecic.iis.backend.contenttype.repository.ContentTypeRepository
+import com.lmalecic.iis.dto.contenttype.ContentTypeUpdateDto
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
@@ -44,7 +45,7 @@ class JpaContentTypeService(
     }
 
     @Transactional
-    override fun update(id: String, dto: ContentTypeDto): ContentTypeDto = this.repository.findByIdOrNull(id)?.applyDto(dto)?.toDto()
+    override fun update(id: String, dto: ContentTypeUpdateDto): ContentTypeDto = this.repository.findByIdOrNull(id)?.applyDto(dto)?.toDto()
         ?: throw ResourceNotFoundException("Content Type $id not found.")
 
     @Transactional

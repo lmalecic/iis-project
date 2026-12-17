@@ -2,6 +2,7 @@ package com.lmalecic.iis.client.contenttype
 
 import com.lmalecic.iis.client.contenttype.exception.ImportFailedException
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.toUpdateDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
@@ -70,10 +71,12 @@ class ContentTypeRestClient(
 
     suspend fun createContentType(dto: ContentTypeDto) = httpClient.post(baseUrl) {
         accept(ContentType.Application.Json)
+        setBody(dto)
     }.body<ContentTypeDto>()
 
     suspend fun updateContentType(dto: ContentTypeDto) = httpClient.put("$baseUrl/${dto.id}") {
         accept(ContentType.Application.Json)
+        setBody(dto.toUpdateDto())
     }.body<ContentTypeDto>()
 
     suspend fun deleteContentType(id: String) = httpClient.delete("$baseUrl/$id") {

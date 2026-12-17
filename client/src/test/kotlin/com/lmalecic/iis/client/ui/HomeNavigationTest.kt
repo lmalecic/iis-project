@@ -114,12 +114,12 @@ class HomeNavigationTest {
                 }
 
                 val opened = press(13)
-                assertTrue("Identifier: article-id" in opened, opened)
-                assertTrue("Description: No description" in opened, opened)
-                assertTrue(opened.lines().first { "Content Types" in it }.indexOf("Details") in 20..35)
+                assertTrue("\"id\": \"article-id\"" in opened, opened)
+                assertTrue("\"description\": null" in opened, opened)
+                assertTrue(opened.lines().first { "Content Types" in it }.indexOf("Content Type details") in 20..35)
                 val person = press(KeyboardEvent.Down)
-                assertTrue("Name: Person" in person, person)
-                assertTrue("Description: A registered person" in person, person)
+                assertTrue("\"name\": \"Person\"" in person, person)
+                assertTrue("\"description\": \"A registered person\"" in person, person)
                 fun hasButton(snapshot: String, label: String): Boolean =
                     Regex("""\[ *${label} *]""").containsMatchIn(snapshot)
 
@@ -132,8 +132,10 @@ class HomeNavigationTest {
                 suspend fun enterEdit(label: String): String {
                     val focusedLabel = Regex("""\u001B\[[0-9;]*48;2;255;2;107[0-9;]*m${label}""")
                     var snapshot = press(13)
-                    if (!focusedLabel.containsMatchIn(draw().render(AnsiLevel.TRUECOLOR, false))) {
-                        snapshot = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+                    repeat(4) {
+                        if (!focusedLabel.containsMatchIn(draw().render(AnsiLevel.TRUECOLOR, false))) {
+                            snapshot = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+                        }
                     }
                     val styled = draw().render(AnsiLevel.TRUECOLOR, false)
                     val highlighted = requireNotNull(focusedLabel.find(styled)) { styled }
@@ -143,65 +145,76 @@ class HomeNavigationTest {
                 }
 
                 assertTrue("Please select a field" in fieldPane(person), person)
-                assertFalse("Identifier: firstName" in fieldPane(person), person)
+                assertFalse("Id: firstName" in fieldPane(person), person)
 
                 val typeBrowse = press(13)
                 assertTrue(hasButton(typeBrowse, "Edit") && hasButton(typeBrowse, "Delete"), typeBrowse)
                 assertFalse(hasButton(typeBrowse, "Save"), typeBrowse)
                 val typeLines = typeBrowse.lines()
-                val nameRow = typeLines.indexOfFirst { "Name: Person" in it }
-                assertTrue(typeLines[nameRow].endsWith("[ Edit ] │"), typeBrowse)
-                assertTrue(typeLines[nameRow + 1].endsWith("[ Delete ] │"), typeBrowse)
-                assertFalse("Name: Personx" in press('x'.code))
+                val idRow = typeLines.indexOfFirst { "\"id\": \"person-id\"" in it }
+                assertTrue(typeLines[idRow - 1].endsWith("[ Edit ] │"), typeBrowse)
+                assertTrue(typeLines[idRow].endsWith("[ Delete ] │"), typeBrowse)
+                assertFalse("Personx" in press('x'.code))
 
-                val typeEdit = enterEdit("Name")
+                suspend fun appendToNode(character: Char): String {
+                    press(13)
+                    press(character.code)
+                    return press(13)
+                }
+
+                val typeEdit = enterEdit("\"name\"")
                 assertTrue(hasButton(typeEdit, "Save") && hasButton(typeEdit, "Cancel"), typeEdit)
                 assertFalse(hasButton(typeEdit, "Delete"), typeEdit)
-                assertTrue("Name: Personx" in press('x'.code))
+                press(KeyboardEvent.Up) // The read-only id is skipped.
+                val renamedType = appendToNode('x')
+                assertTrue("\"name\": \"Personx\"" in renamedType && "\"id\": \"person-id\"" in renamedType, renamedType)
                 press(9) // Name → Save.
                 press(KeyboardEvent.Up) // Save is the first action.
                 press(KeyboardEvent.Right) // Horizontal arrows keep the current button.
-                assertFalse("Name: Personx!" in press('!'.code))
+                assertFalse("Personx!" in press('!'.code))
                 press(9) // Save → Name.
-                assertTrue("Name: Personxy" in press('y'.code))
+                assertTrue("\"name\": \"Personxy\"" in appendToNode('y'))
                 val actions = press(27) // Name → Save, with the draft intact.
-                assertTrue("Name: Personxy" in actions, actions)
+                assertTrue("\"name\": \"Personxy\"" in actions, actions)
                 press(KeyboardEvent.Down)
                 val cancelled = press(27) // Escape on Cancel discards the draft.
                 assertFalse("Personxy" in cancelled, cancelled)
                 assertTrue(rows.last().name == "Person")
 
-                enterEdit("Name")
-                assertTrue("Name: Persony" in press('y'.code))
-                press(KeyboardEvent.Down) // Name → Description skips Identifier.
-                val descriptionEdit = press('2'.code)
-                assertTrue("Identifier: person-id " in descriptionEdit, descriptionEdit)
-                assertTrue("Description: A registered person2" in descriptionEdit, descriptionEdit)
+                enterEdit("\"name\"")
+                assertTrue("\"name\": \"Persony\"" in appendToNode('y'))
+                press(KeyboardEvent.Down) // Name → Description.
+                val descriptionEdit = appendToNode('2')
+                assertTrue("\"id\": \"person-id\"" in descriptionEdit, descriptionEdit)
+                assertTrue("\"description\": \"A registered person2\"" in descriptionEdit, descriptionEdit)
+                press(13)
                 press(127) // Restore the original description before saving.
+                press(13)
                 press(9)
                 press(13)
                 assertTrue(rows.last().name == "Persony")
                 assertTrue(rows.last().id == "person-id")
                 assertTrue(rows.last().fields.map { it.id } == listOf("firstName", "lastName"))
 
-                enterEdit("Name")
+                enterEdit("\"name\"")
                 press(KeyboardEvent.Down) // Name → Description.
                 val firstField = fieldPane(press(KeyboardEvent.Down))
                 assertTrue(selectedFieldId == null)
-                assertTrue("Identifier: firstName" in firstField, firstField)
+                assertTrue("\"id\": \"firstName\"" in firstField, firstField)
+                assertTrue("\"defaultValues\": null" in firstField && "\"validations\": null" in firstField, firstField)
                 val returnedToDescription = fieldPane(press(KeyboardEvent.Up))
                 assertTrue("Please select a field" in returnedToDescription, returnedToDescription)
-                assertFalse("Identifier: firstName" in returnedToDescription, returnedToDescription)
-                assertTrue("Description: A registered person!" in press('!'.code))
+                assertFalse("\"id\": \"firstName\"" in returnedToDescription, returnedToDescription)
+                assertTrue("\"description\": \"A registered person!\"" in appendToNode('!'))
                 press(KeyboardEvent.Down)
-                assertTrue("Identifier: lastName" in fieldPane(press(9, modifiers = KeyboardEvent.ModifierShift)))
-                assertTrue("Identifier: firstName" in fieldPane(press(9)))
-                assertTrue("Identifier: lastName" in fieldPane(press(9)))
-                assertTrue("Identifier: firstName" in fieldPane(press(9, modifiers = KeyboardEvent.ModifierShift)))
+                assertTrue("\"id\": \"lastName\"" in fieldPane(press(9, modifiers = KeyboardEvent.ModifierShift)))
+                assertTrue("\"id\": \"firstName\"" in fieldPane(press(9)))
+                assertTrue("\"id\": \"lastName\"" in fieldPane(press(9)))
+                assertTrue("\"id\": \"firstName\"" in fieldPane(press(9, modifiers = KeyboardEvent.ModifierShift)))
                 val fieldBrowse = fieldPane(press(13))
                 assertTrue(hasButton(fieldBrowse, "Edit") && hasButton(fieldBrowse, "Hide"), fieldBrowse)
                 assertTrue(hasButton(fieldBrowse, "Omit") && !hasButton(fieldBrowse, "Delete"), fieldBrowse)
-                assertFalse("Disabled:" in fieldBrowse, fieldBrowse)
+                assertFalse("\"disabled\":" in fieldBrowse, fieldBrowse)
                 val fieldLines = fieldBrowse.lines()
                 assertTrue(fieldLines[0].endsWith("[ Edit ] │"), fieldBrowse)
                 assertTrue(fieldLines[1].endsWith("[ Hide ] │"), fieldBrowse)
@@ -220,8 +233,10 @@ class HomeNavigationTest {
                 assertFalse(rows.last().fields.first().omitted)
 
                 repeat(2) { press(KeyboardEvent.Up) } // Include → Show → Edit.
-                enterEdit("Identifier")
-                assertTrue("Identifier: firstNamex" in press('x'.code))
+                enterEdit("\"id\"")
+                press(13)
+                press('x'.code)
+                assertTrue("\"id\": \"firstNamex\"" in press(13))
                 press(9)
                 press(KeyboardEvent.Down)
                 val afterCancel = fieldPane(press(13))
@@ -234,7 +249,7 @@ class HomeNavigationTest {
                 press(13) // Save the description and field flags together.
                 assertTrue(rows.last().description == "A registered person!")
                 assertTrue(rows.last().fields.first().let { it.disabled && it.omitted })
-                enterEdit("Name")
+                enterEdit("\"name\"")
                 repeat(2) { press(KeyboardEvent.Down) }
                 val reopened = fieldPane(press(13))
                 assertTrue(hasButton(reopened, "Show") && hasButton(reopened, "Include"), reopened)
@@ -247,50 +262,62 @@ class HomeNavigationTest {
                 assertTrue(rows.last().fields.first().omitted)
 
                 repeat(2) { press(KeyboardEvent.Up) } // Omit → Hide → Edit.
-                val fieldEdit = fieldPane(enterEdit("Identifier"))
+                val fieldEdit = fieldPane(enterEdit("\"id\""))
                 assertTrue(hasButton(fieldEdit, "Confirm") && hasButton(fieldEdit, "Cancel"), fieldEdit)
                 assertFalse(hasButton(fieldEdit, "Save") || hasButton(fieldEdit, "Hide") || hasButton(fieldEdit, "Omit"), fieldEdit)
                 press(9) // Identifier → Confirm.
-                height = 12
+                height = 14
                 val beforeScroll = fieldPane(press(KeyboardEvent.PageUp))
                 val afterScroll = fieldPane(press(KeyboardEvent.PageDown))
                 assertTrue(beforeScroll.lines()[0].endsWith("[ Confirm ] │"), beforeScroll)
                 assertTrue(afterScroll.lines()[0].endsWith("[ Confirm ] │"), afterScroll)
                 assertTrue(afterScroll.lines()[1].endsWith("[ Cancel ] │"), afterScroll)
-                assertTrue("Identifier: firstName" in beforeScroll && "Identifier: firstName" !in afterScroll, afterScroll)
+                assertTrue("\"id\": \"firstName\"" in beforeScroll && "\"id\": \"firstName\"" !in afterScroll, afterScroll)
                 height = 19
                 press(KeyboardEvent.PageUp)
                 press(9) // Confirm → Identifier.
-                var renamed = press('2'.code)
+                press(13)
+                press('2'.code)
+                var renamed = press(13)
                 repeat(3) {
-                    if ("Identifier: firstName2" !in renamed) {
+                    if ("\"id\": \"firstName2\"" !in renamed) {
                         renamed = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
                     }
                 }
-                assertTrue("Identifier: firstName2" in renamed, renamed)
+                assertTrue("\"id\": \"firstName2\"" in renamed, renamed)
                 press(KeyboardEvent.Down)
-                assertTrue("Name: First name2" in press('2'.code))
+                press(13)
+                press('2'.code)
+                assertTrue("\"name\": \"First name2\"" in press(13))
                 press(KeyboardEvent.Down)
-                assertTrue("Required: ✅" in press(' '.code))
+                assertTrue("\"required\": true" in press(' '.code))
                 press(KeyboardEvent.Down)
-                assertTrue("Localized: ✅" in press(' '.code))
+                assertTrue("\"localized\": true" in press(' '.code))
                 press(9, modifiers = KeyboardEvent.ModifierShift) // Localized → Confirm.
-                assertTrue("Localized: ✅" in press('!'.code))
+                assertTrue("\"localized\": true" in press('!'.code))
                 press(9, modifiers = KeyboardEvent.ModifierShift) // Confirm → Localized.
-                assertTrue("Localized: ❌" in press(' '.code))
-                assertTrue("Localized: ✅" in press(' '.code))
+                assertTrue("\"localized\": false" in press(' '.code))
+                assertTrue("\"localized\": true" in press(' '.code))
                 press(9)
-                val confirmed = fieldPane(press(13))
-                assertTrue("Identifier: firstName2" in confirmed && "Required: ✅" in confirmed, confirmed)
-                assertTrue(hasButton(confirmed, "Hide") && hasButton(confirmed, "Omit"), confirmed)
+                var confirmedScreen = press(13)
+                repeat(4) {
+                    if (!hasButton(fieldPane(confirmedScreen), "Hide")) {
+                        confirmedScreen = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+                    }
+                }
+                val confirmed = fieldPane(confirmedScreen)
+                assertTrue("\"id\": \"firstName2\"" in confirmed && "\"required\": true" in confirmed, confirmed)
+                assertTrue(hasButton(confirmed, "Hide") && hasButton(confirmed, "Omit"), confirmedScreen)
                 assertTrue(rows.last().fields.first().let { it.id == "firstName" && it.disabled && it.omitted && !it.required })
                 assertTrue(rows.last().displayField == "firstName")
 
-                enterEdit("Identifier")
-                assertTrue("Identifier: firstName2x" in press('x'.code))
-                assertTrue("Identifier: firstName2x" in press(27)) // Identifier → Confirm.
+                enterEdit("\"id\"")
+                press(13)
+                press('x'.code)
+                assertTrue("\"id\": \"firstName2x\"" in press(13))
+                assertTrue("\"id\": \"firstName2x\"" in press(27)) // Identifier → Confirm.
                 val cancelledField = fieldPane(press(27))
-                assertTrue("Identifier: firstName2" in cancelledField && "firstName2x" !in cancelledField, cancelledField)
+                assertTrue("\"id\": \"firstName2\"" in cancelledField && "firstName2x" !in cancelledField, cancelledField)
 
                 repeat(2) { press(KeyboardEvent.Down) }
                 assertTrue(hasButton(fieldPane(press(13)), "Include"))
@@ -298,10 +325,10 @@ class HomeNavigationTest {
                 press(9) // Delete → Edit.
                 press(9, modifiers = KeyboardEvent.ModifierShift) // Edit → Delete.
                 val afterDraftDelete = fieldPane(press(13))
-                assertTrue("Identifier: lastName" in afterDraftDelete, afterDraftDelete)
+                assertTrue("\"id\": \"lastName\"" in afterDraftDelete, afterDraftDelete)
                 assertTrue(rows.last().fields.map { it.id } == listOf("firstName", "lastName"))
                 press(9)
-                assertTrue("Identifier: lastName" in fieldPane(press(9, modifiers = KeyboardEvent.ModifierShift)))
+                assertTrue("\"id\": \"lastName\"" in fieldPane(press(9, modifiers = KeyboardEvent.ModifierShift)))
 
                 press(27) // Fields → Description.
                 press(9) // Description → Save.
@@ -311,13 +338,15 @@ class HomeNavigationTest {
                 assertTrue(rows.last().fields.first().let { it.disabled && it.omitted && !it.required })
                 assertTrue(rows.last().displayField == "firstName")
 
-                enterEdit("Name")
+                enterEdit("\"name\"")
                 repeat(2) { press(KeyboardEvent.Down) }
                 val restored = fieldPane(press(13))
-                assertTrue("Identifier: firstName" in restored && "Required: ❌" in restored, restored)
+                assertTrue("\"id\": \"firstName\"" in restored && "\"required\": false" in restored, restored)
                 assertTrue(hasButton(restored, "Show") && hasButton(restored, "Include"), restored)
-                enterEdit("Identifier")
-                assertTrue("Identifier: firstName2" in press('2'.code))
+                enterEdit("\"id\"")
+                press(13)
+                press('2'.code)
+                assertTrue("\"id\": \"firstName2\"" in press(13))
                 repeat(2) { press(KeyboardEvent.Down) }
                 press(' '.code) // Set Required.
                 press(9)
@@ -330,7 +359,7 @@ class HomeNavigationTest {
                 assertTrue(hasButton(pendingOmission, "Delete"), pendingOmission)
                 press(KeyboardEvent.Down)
                 val blocked = fieldPane(press(13))
-                assertTrue("Save changes first." in blocked && "Identifier: lastName" in blocked, blocked)
+                assertTrue("Save changes first." in blocked && "\"id\": \"lastName\"" in blocked, blocked)
                 assertFalse(rows.last().fields.last().omitted)
 
                 press(27) // Field actions → Fields.
@@ -340,14 +369,14 @@ class HomeNavigationTest {
                 assertTrue(rows.last().fields.map { it.id } == listOf("firstName2", "lastName"))
                 assertTrue(rows.last().fields.last().omitted)
 
-                enterEdit("Name")
+                enterEdit("\"name\"")
                 repeat(2) { press(KeyboardEvent.Down) }
                 press(9) // First field → last field.
                 val savedOmission = fieldPane(press(13))
                 assertTrue(hasButton(savedOmission, "Delete") && "Save changes first." !in savedOmission, savedOmission)
                 press(9, modifiers = KeyboardEvent.ModifierShift) // Edit → Delete.
                 val deletedField = fieldPane(press(13))
-                assertTrue("Identifier: firstName2" in deletedField, deletedField)
+                assertTrue("\"id\": \"firstName2\"" in deletedField, deletedField)
                 assertTrue(rows.last().fields.size == 2)
                 press(27)
                 press(9)

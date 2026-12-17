@@ -91,6 +91,7 @@ internal fun TextInputField(
     active: Boolean,
     modifier: Modifier = Modifier,
     showPrefix: Boolean = true,
+    color: Color = Color.Unspecified,
 ) {
     val text = value.text
     val cursor = value.cursor.coerceIn(0, text.length)
@@ -117,6 +118,7 @@ internal fun TextInputField(
         if (active) {
             Text(
                 value = displayText.take(cursor),
+                color = color,
                 textStyle = textStyle,
             )
 
@@ -124,17 +126,18 @@ internal fun TextInputField(
 
             Text(
                 value = displayText.getOrNull(cursor)?.toString() ?: " ",
-                color = if (highlightCursor) Color.Black else Color.Unspecified,
+                color = if (highlightCursor) Color.Black else color,
                 background = if (highlightCursor) Color.White else Color.Unspecified,
                 textStyle = textStyle,
             )
 
             Text(
                 value = displayText.drop(cursor + 1),
+                color = color,
                 textStyle = textStyle,
             )
         } else {
-            Text(displayText, textStyle = textStyle)
+            Text(displayText, color = color, textStyle = textStyle)
         }
     }
 }

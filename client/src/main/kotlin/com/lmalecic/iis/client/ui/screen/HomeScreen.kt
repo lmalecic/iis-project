@@ -29,14 +29,12 @@ import com.jakewharton.mosaic.ui.Text
 import com.jakewharton.mosaic.ui.TextStyle
 import com.jakewharton.mosaic.ui.textAlign
 import com.jakewharton.mosaic.ui.wrapped
+import com.lmalecic.iis.client.contenttype.FieldSettingsDraft
+import com.lmalecic.iis.client.contenttype.settingsSpec
 import com.lmalecic.iis.client.contenttype.withDetails
 import com.lmalecic.iis.client.ui.component.BorderedTitledBox
-import com.lmalecic.iis.client.ui.component.Checkbox
 import com.lmalecic.iis.client.ui.component.Table
 import com.lmalecic.iis.client.ui.component.TextButton
-import com.lmalecic.iis.client.ui.component.TextInputField
-import com.lmalecic.iis.client.ui.component.TextInputValue
-import com.lmalecic.iis.client.ui.component.handleTextInput
 import com.lmalecic.iis.client.ui.focus.FocusAxis
 import com.lmalecic.iis.client.ui.focus.FocusNavigation
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
@@ -138,7 +136,7 @@ internal fun HomePanes(
                 Column(Modifier.fillMaxSize().verticalScroll(resultsScroll)) {
                     if (results.isEmpty()) {
                         val message = status?.takeUnless { it is Status.Success }?.message ?: "No content types."
-                        Text(message, modifier = Modifier.wrapped(), textStyle = TextStyle.Dim)
+                        Text(message, modifier = Modifier.wrapped(), textStyle = TextStyle.Dim + TextStyle.Italic)
                     }
                     results.forEachIndexed { index, row ->
                         key(row.id) {
@@ -186,7 +184,8 @@ internal fun HomePanes(
 
         Column(Modifier.fillMaxHeight().weight(0.75f)) {
             BorderedTitledBox(
-                title = "Content Type details",
+                title = selectedRow?.name ?: "Content Type",
+                titleDetail = if (selectedRow != null) ": Content Type" else null,
                 modifier = Modifier.fillMaxWidth()
                     .onFocusChanged { detailsFocused = it.hasFocus }
                     .focusGroup(),
@@ -259,11 +258,13 @@ internal fun HomePanes(
                                 )
                             }
                         }
-                    } ?: Text("Select a content type.", textStyle = TextStyle.Dim)
+                    } ?: Text("Please select a content type.", textStyle = TextStyle.Dim + TextStyle.Italic)
                 }
 
                 BorderedTitledBox(
-                    title = "Field details",
+                    title = activeField?.takeIf { showFieldDetails }?.let { activeField.name }
+                        ?: "Field",
+                    titleDetail = activeField?.takeIf { showFieldDetails }?.let { ": ${it.settingsSpec.typeLabel}" },
                     modifier = Modifier.fillMaxHeight()
                         .weight(1.25f)
                         .onFocusChanged { fieldDetailsFocused = it.hasFocus }
@@ -356,13 +357,14 @@ private fun ContentTypeDetails(
     onDelete: () -> Unit,
 ) {
     var confirmingDelete by remember(row.id) { mutableStateOf(false) }
-    var name by remember { mutableStateOf(TextInputValue()) }
-    var description by remember { mutableStateOf(TextInputValue()) }
+    var name by remember(row.id, editing) { mutableStateOf(row.name) }
+    var description by remember(row.id, editing) { mutableStateOf(row.description) }
+    val tree = remember(row.id, editing) { JsonTreeState(initialProperty = "name") }
     val actions = rememberFocusNavigation(FocusAxis.Vertical)
     val details = rememberFocusNavigation(FocusAxis.Vertical)
     FocusFirstDetailOnEdit(editing, details)
 
-    val updatedName = name.text.trim()
+    val updatedName = name.trim()
     val finishEditing = {
         actions.requestFirst()
         onEditingChange(false)
@@ -370,45 +372,29 @@ private fun ContentTypeDetails(
 
     Row(Modifier.fillMaxWidth()) {
         FocusNavigationGroup(details, orderInParent = EDITABLE_DETAILS_ORDER) {
-            Column(
-                Modifier.weight(1f)
-                    .detailEditorKeys(editing, actions::requestCurrent) { actions.requestCurrent() }
-                    .focusControls(detailHelp(editing, backLabel = "Actions")),
-            ) {
-                Row {
-                    DetailLabel("Id")
-                    Text(row.id)
-                }
-                DetailText(
-                    label = "Name",
-                    value = if (editing) name else TextInputValue(row.name),
+            Column(Modifier.weight(1f)) {
+                tree.StringProperties(
+                    properties = listOf(
+                        JsonStringProperty("id", row.id),
+                        JsonStringProperty("name", if (editing) name else row.name, maxLength = 50) { name = it },
+                        JsonStringProperty("description", if (editing) description else row.description, maxLength = 500) {
+                            description = it.ifBlank { null }
+                        },
+                    ),
                     editing = editing,
-                    order = 0,
-                    maxLength = 50,
-                    onValueChange = { name = it },
+                    onBackToActions = actions::requestCurrent,
+                    onDownAtEnd = onEnterFields,
                 )
                 if (editing && updatedName.isEmpty()) {
                     Text("Name is required.", color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
                 }
-                DetailText(
-                    label = "Description",
-                    value = if (editing) description else TextInputValue(row.description.orEmpty()),
-                    editing = editing,
-                    order = 1,
-                    placeholder = "No description",
-                    maxLength = 500,
-                    modifier = Modifier.onPreviewKeyEvent { event ->
-                        editing && event == KeyEvent("ArrowDown") && onEnterFields()
-                    },
-                    onValueChange = { description = it },
-                )
             }
         }
         FocusNavigationGroup(actions, orderInParent = 0) {
             Column(
                 modifier = Modifier.padding(left = 1)
                     .detailEditorKeys(editing, details::requestCurrent, finishEditing)
-                    .focusControls(detailHelp(editing, backLabel = if (editing) "Cancel edit" else "Content types", actions = true)),
+                    .focusControls(actionHelp(editing, backLabel = if (editing) "Cancel edit" else "Content types")),
                 horizontalAlignment = Alignment.End,
             ) {
                 TextButton(
@@ -417,16 +403,15 @@ private fun ContentTypeDetails(
                     onClick = {
                         if (editing) {
                             if (updatedName.isEmpty()) {
-                                details.requestFocus(0)
+                                tree.selectProperty("name")
+                                details.requestFirst()
                             } else {
                                 onSave { current ->
-                                    current.copy(name = updatedName, description = description.text.ifBlank { null })
+                                    current.copy(name = updatedName, description = description)
                                 }
                                 finishEditing()
                             }
                         } else {
-                            name = TextInputValue(row.name)
-                            description = TextInputValue(row.description.orEmpty())
                             onEditingChange(true)
                         }
                     },
@@ -485,78 +470,13 @@ private fun Modifier.detailEditorKeys(
         }
     }
 
-private fun detailHelp(editing: Boolean, backLabel: String, actions: Boolean = false): List<ControlHelp> =
+private fun actionHelp(editing: Boolean, backLabel: String): List<ControlHelp> =
     buildList {
-        add(ControlHelp("↑/↓", if (actions) "Actions" else "Details"))
-        if (actions) add(ControlHelp("↵", "Use"))
+        add(ControlHelp("↑/↓", "Actions"))
+        add(ControlHelp("↵", "Use"))
         if (editing) add(ControlHelp("Tab/Shift+Tab", "Group"))
         add(ControlHelp("Esc", backLabel))
     }
-
-@Composable
-private fun DetailLabel(label: String, focused: Boolean = false) {
-    val background = if (focused) AppTheme.colorScheme.focused else Color.Unspecified
-    val foreground = if (focused) Color.Unspecified else AppTheme.colorScheme.primary
-    Text(label, color = foreground, background = background, textStyle = TextStyle.Bold)
-    Text(":", color = if (focused) Color.Unspecified else Color.White, background = background)
-    Text(" ")
-}
-
-@Composable
-private fun DetailText(
-    label: String,
-    value: TextInputValue,
-    editing: Boolean,
-    order: Int,
-    modifier: Modifier = Modifier,
-    placeholder: String = "",
-    maxLength: Int = Int.MAX_VALUE,
-    onValueChange: (TextInputValue) -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val inputModifier = if (editing) {
-        modifier.navigationFocusable(
-            order = order,
-            onFocusChanged = { focused = it.isFocused },
-            onKeyEvent = { event -> value.handleTextInput(event, onValueChange, onSubmit = {}, maxLength = maxLength) },
-        )
-    } else {
-        modifier
-    }
-    Row(inputModifier) {
-        DetailLabel(label, focused = editing && focused)
-        TextInputField(
-            value = value,
-            placeholder = placeholder,
-            active = editing && focused,
-            modifier = Modifier.weight(1f),
-            showPrefix = false,
-        )
-    }
-}
-
-@Composable
-private fun DetailFlag(
-    label: String,
-    checked: Boolean,
-    editing: Boolean,
-    order: Int,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    if (editing) {
-        Checkbox(
-            label = { focused -> DetailLabel(label, focused) },
-            checked = checked,
-            focusOrder = order,
-            onCheckedChange = onCheckedChange,
-        )
-    } else {
-        Row {
-            DetailLabel(label)
-            Text(checked.asSymbol())
-        }
-    }
-}
 
 @Composable
 private fun FieldDetails(
@@ -568,17 +488,17 @@ private fun FieldDetails(
 ) {
     var editing by remember(field.id, enabled) { mutableStateOf(false) }
     var showSaveBeforeDelete by remember(field.id, field.omitted, editing) { mutableStateOf(false) }
-    var identifier by remember { mutableStateOf(TextInputValue()) }
-    var name by remember { mutableStateOf(TextInputValue()) }
-    var required by remember { mutableStateOf(false) }
-    var localized by remember { mutableStateOf(false) }
-    val scroll = remember(field.id) { ScrollState() }
+    val spec = field.settingsSpec
+    val settings = remember(field, editing) { FieldSettingsDraft(field) }
+    val tree = remember(field.id, editing) { JsonTreeState() }
+    var settingsError by remember(field.id, editing) { mutableStateOf<String?>(null) }
+    val scroll = remember(field.id, editing) { ScrollState() }
     val actions = rememberFocusNavigation(FocusAxis.Vertical)
     val details = rememberFocusNavigation(FocusAxis.Vertical)
     FocusFirstDetailOnEdit(editing, details)
 
-    val id = identifier.text.trim()
-    val updatedName = name.text.trim()
+    val id = settings.value(listOf("id"))?.asString().orEmpty().trim()
+    val updatedName = settings.value(listOf("name"))?.asString().orEmpty().trim()
     val identifierError = when {
         id.isEmpty() -> "Id is required."
         identifierInUse(id) -> "Id is already in use."
@@ -601,42 +521,21 @@ private fun FieldDetails(
             },
         ) {
             FocusNavigationGroup(details, orderInParent = EDITABLE_DETAILS_ORDER) {
-                Column(
-                    Modifier.fillMaxHeight().weight(1f)
-                        .detailEditorKeys(editing, actions::requestCurrent) { actions.requestCurrent() }
-                        .focusControls(detailHelp(editing, backLabel = "Actions"))
-                        .verticalScroll(scroll),
-                ) {
-                    DetailText(
-                        label = "Id",
-                        value = if (editing) identifier else TextInputValue(field.id),
-                        editing = editing,
-                        order = 0,
-                        onValueChange = { identifier = it },
-                    )
-                    if (editing && identifierError != null) {
-                        Text(identifierError, color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
-                    }
-                    DetailText(
-                        label = "Name",
-                        value = if (editing) name else TextInputValue(field.name),
-                        editing = editing,
-                        order = 1,
-                        onValueChange = { name = it },
-                    )
-                    if (editing && updatedName.isEmpty()) {
-                        Text("Name is required.", color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
-                    }
-                    DetailFlag("Required", if (editing) required else field.required, editing, order = 2) { required = it }
-                    DetailFlag("Localized", if (editing) localized else field.localized, editing, order = 3) { localized = it }
-                }
+                tree.Content(
+                    draft = settings,
+                    spec = spec,
+                    editing = editing,
+                    scroll = scroll,
+                    modifier = Modifier.fillMaxHeight().weight(1f),
+                    onBackToActions = actions::requestCurrent,
+                )
             }
             FocusNavigationGroup(actions, orderInParent = 0) {
                 Column(
                     modifier = Modifier.padding(left = 1)
                         .wrapFocusWithTab(actions, enabled = !editing)
                         .detailEditorKeys(editing, details::requestCurrent, finishEditing)
-                        .focusControls(detailHelp(editing, backLabel = if (editing) "Cancel edit" else "Fields", actions = true)),
+                        .focusControls(actionHelp(editing, backLabel = if (editing) "Cancel edit" else "Fields")),
                     horizontalAlignment = Alignment.End,
                 ) {
                     TextButton(
@@ -646,20 +545,34 @@ private fun FieldDetails(
                         onClick = {
                             if (editing) {
                                 when {
-                                    identifierError != null -> details.requestFocus(0)
-                                    updatedName.isEmpty() -> details.requestFocus(1)
+                                    identifierError != null || updatedName.isEmpty() -> {
+                                        settingsError = identifierError ?: "Name is required."
+                                        tree.selectProperty(if (identifierError != null) "id" else "name")
+                                        details.requestCurrent()
+                                    }
                                     else -> {
-                                        onUpdateDraft(id) { current ->
-                                            current.withDetails(id = id, name = updatedName, required = required, localized = localized)
+                                        val inputError = settings.error(spec)
+                                        if (inputError != null) {
+                                            settingsError = inputError
+                                        } else {
+                                            val confirmed = runCatching {
+                                                settings.applyTo(field.withDetails(
+                                                    id = id,
+                                                    name = updatedName,
+                                                    required = settings.value(listOf("required"))?.asBoolean() ?: field.required,
+                                                    localized = settings.value(listOf("localized"))?.asBoolean() ?: field.localized,
+                                                )).also { it.newId = field.newId }
+                                            }
+                                            confirmed.onSuccess { updated ->
+                                                onUpdateDraft(id) { updated }
+                                                finishEditing()
+                                            }.onFailure {
+                                                settingsError = "Check the default values and validation settings."
+                                            }
                                         }
-                                        finishEditing()
                                     }
                                 }
                             } else {
-                                identifier = TextInputValue(field.id)
-                                name = TextInputValue(field.name)
-                                required = field.required
-                                localized = field.localized
                                 editing = true
                             }
                         },
@@ -698,6 +611,9 @@ private fun FieldDetails(
                     }
                 }
             }
+        }
+        settingsError?.let {
+            Text(it, color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
         }
         if (showSaveBeforeDelete) {
             Text("Save changes first.", color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())

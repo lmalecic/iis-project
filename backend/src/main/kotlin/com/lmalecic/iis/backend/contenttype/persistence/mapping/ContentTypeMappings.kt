@@ -9,6 +9,7 @@ import com.lmalecic.iis.backend.contenttype.persistence.entity.field.Field
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.field.applyDto
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.field.toDto
 import com.lmalecic.iis.backend.contenttype.persistence.mapping.field.toEntity
+import com.lmalecic.iis.dto.contenttype.ContentTypeUpdateDto
 
 fun ContentType.toDto() = ContentTypeDto(
     id = this.id,
@@ -37,9 +38,7 @@ fun ContentTypeDto.toEntity() = ContentType(
     }
 }
 
-fun ContentType.applyDto(dto: ContentTypeDto) = apply {
-    requireValidContentType(this.id == dto.id) { "Content Type id mismatch." }
-
+fun ContentType.applyDto(dto: ContentTypeUpdateDto) = apply {
     val existingFields = this.fields.associateBy { it.identifier }
     val incomingIds = mutableSetOf<String>()
     val resultingIds = mutableSetOf<String>()

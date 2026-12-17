@@ -26,3 +26,18 @@ data class ContentTypeDto(
     @XmlElementRef
     val fields: MutableList<FieldDto> = mutableListOf()
 )
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class ContentTypeUpdateDto(
+    val name: String = "",
+    val description: String? = null,
+    val displayField: String? = null,
+    val fields: MutableList<FieldDto> = mutableListOf()
+)
+
+fun ContentTypeDto.toUpdateDto() = ContentTypeUpdateDto(
+    name = this.name,
+    description = this.description,
+    displayField = this.displayField,
+    fields = this.fields.toMutableList()
+)

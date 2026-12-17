@@ -46,6 +46,9 @@ public interface DrawScope {
 
 	private val size: IntSize get() = IntSize(width, height)
 
+	/** Clears text and styles in the current drawing bounds, restoring default terminal colors. */
+	public fun clear()
+
 	/**
 	 * Draws a rectangle with the given offset and size. If no offset from the top left is provided,
 	 * it is drawn starting from the origin of the current translation. If no size is provided,
@@ -125,6 +128,19 @@ internal open class TextCanvasDrawScope(
 	override val width: Int,
 	override val height: Int,
 ) : DrawScope {
+	override fun clear() {
+		for (y in 0 until height) {
+			for (x in 0 until width) {
+				val pixel = canvas.replaceTextWithinClipOrNull(y, x, " ", 1) ?: continue
+				pixel.foreground = Color.Unspecified
+				pixel.background = Color.Unspecified
+				pixel.textStyle = TextStyle.Empty
+				pixel.underlineStyle = UnderlineStyle.Unspecified
+				pixel.underlineColor = Color.Unspecified
+			}
+		}
+	}
+
 	internal fun drawTextStyleOverlay(textStyle: TextStyle) {
 		if (textStyle.isUnspecifiedTextStyle) return
 
