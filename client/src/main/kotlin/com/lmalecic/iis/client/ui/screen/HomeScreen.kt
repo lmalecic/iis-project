@@ -11,9 +11,13 @@ import androidx.compose.runtime.withFrameNanos
 import com.jakewharton.mosaic.focus.focusGroup
 import com.jakewharton.mosaic.focus.onFocusChanged
 import com.jakewharton.mosaic.layout.KeyEvent
+import com.jakewharton.mosaic.layout.clipToBounds
+import com.jakewharton.mosaic.layout.drawBehind
 import com.jakewharton.mosaic.layout.fillMaxHeight
 import com.jakewharton.mosaic.layout.fillMaxSize
 import com.jakewharton.mosaic.layout.fillMaxWidth
+import com.jakewharton.mosaic.layout.layout
+import com.jakewharton.mosaic.layout.onPlaced
 import com.jakewharton.mosaic.layout.onPreviewKeyEvent
 import com.jakewharton.mosaic.layout.padding
 import com.jakewharton.mosaic.modifier.Modifier
@@ -22,25 +26,33 @@ import com.jakewharton.mosaic.text.buildAnnotatedString
 import com.jakewharton.mosaic.text.withStyle
 import com.jakewharton.mosaic.ui.Alignment
 import com.jakewharton.mosaic.ui.Arrangement
+import com.jakewharton.mosaic.ui.Box
 import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Row
+import com.jakewharton.mosaic.ui.RowScope
 import com.jakewharton.mosaic.ui.Text
 import com.jakewharton.mosaic.ui.TextStyle
 import com.jakewharton.mosaic.ui.textAlign
+import com.jakewharton.mosaic.ui.unit.IntOffset
+import com.jakewharton.mosaic.ui.unit.IntRect
+import com.jakewharton.mosaic.ui.unit.constrainHeight
 import com.jakewharton.mosaic.ui.wrapped
 import com.lmalecic.iis.client.contenttype.FieldSettingsDraft
 import com.lmalecic.iis.client.contenttype.settingsSpec
 import com.lmalecic.iis.client.contenttype.withDetails
 import com.lmalecic.iis.client.ui.component.BorderedTitledBox
+import com.lmalecic.iis.client.ui.component.DropdownOptions
 import com.lmalecic.iis.client.ui.component.Table
 import com.lmalecic.iis.client.ui.component.TextButton
+import com.lmalecic.iis.client.ui.component.border
 import com.lmalecic.iis.client.ui.focus.FocusAxis
 import com.lmalecic.iis.client.ui.focus.FocusNavigation
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
 import com.lmalecic.iis.client.ui.focus.navigationFocusable
 import com.lmalecic.iis.client.ui.focus.rememberFocusNavigation
 import com.lmalecic.iis.client.ui.focus.wrapFocusWithTab
+import com.lmalecic.iis.client.ui.modifier.deltaToReveal
 import com.lmalecic.iis.client.ui.modifier.verticalScroll
 import com.lmalecic.iis.client.ui.navigation.ControlHelp
 import com.lmalecic.iis.client.ui.navigation.focusControls
@@ -50,7 +62,21 @@ import com.lmalecic.iis.client.ui.theme.AppTheme
 import com.lmalecic.iis.client.ui.theme.asSymbol
 import com.lmalecic.iis.client.ui.viewmodel.HomeViewModel
 import com.lmalecic.iis.dto.contenttype.ContentTypeDto
+import com.lmalecic.iis.dto.contenttype.field.AssetArrayFieldDto
+import com.lmalecic.iis.dto.contenttype.field.AssetFieldDto
+import com.lmalecic.iis.dto.contenttype.field.BooleanFieldDto
+import com.lmalecic.iis.dto.contenttype.field.DateFieldDto
+import com.lmalecic.iis.dto.contenttype.field.EntryArrayFieldDto
+import com.lmalecic.iis.dto.contenttype.field.EntryFieldDto
 import com.lmalecic.iis.dto.contenttype.field.FieldDto
+import com.lmalecic.iis.dto.contenttype.field.IntegerFieldDto
+import com.lmalecic.iis.dto.contenttype.field.LocationFieldDto
+import com.lmalecic.iis.dto.contenttype.field.NumberFieldDto
+import com.lmalecic.iis.dto.contenttype.field.ObjectFieldDto
+import com.lmalecic.iis.dto.contenttype.field.RichTextFieldDto
+import com.lmalecic.iis.dto.contenttype.field.SymbolArrayFieldDto
+import com.lmalecic.iis.dto.contenttype.field.SymbolFieldDto
+import com.lmalecic.iis.dto.contenttype.field.TextFieldDto
 
 @Composable
 internal fun HomeScreen(viewModel: HomeViewModel) {
@@ -93,7 +119,16 @@ internal fun HomePanes(
     var editDraft by remember(selectedRow?.id) { mutableStateOf<ContentTypeDraft?>(null) }
     var draftFieldId by remember(selectedRow?.id) { mutableStateOf<String?>(null) }
     val editingContentType = editDraft != null
+    var fieldTemplate by remember(selectedRow?.id, editingContentType) { mutableStateOf<FieldDto?>(null) }
+    var fieldTypeIndex by remember(selectedRow?.id, editingContentType) { mutableStateOf<Int?>(null) }
+    var newFieldAnchor by remember(selectedRow?.id) { mutableStateOf<IntOffset?>(null) }
+    var pendingFieldFocus by remember(selectedRow?.id, editingContentType) { mutableStateOf<Int?>(null) }
+    var fieldReorder by remember(selectedRow?.id, editingContentType) { mutableStateOf<FieldReorder?>(null) }
     val fieldsRow = editDraft?.contentType ?: selectedRow
+    val reordering = fieldReorder
+    val orderedFields = remember(fieldsRow, reordering) {
+        if (fieldsRow != null && reordering != null) reordering.applyTo(fieldsRow.fields) else null
+    }
     val activeField = if (editingContentType) {
         fieldsRow?.fields?.firstOrNull { it.id == draftFieldId }
     } else {
@@ -111,11 +146,28 @@ internal fun HomePanes(
         )
     }
 
+    val cancelNewField = {
+        fields.requestFocus(NEW_FIELD_ORDER)
+        fieldTemplate = null
+    }
+    LaunchedEffect(pendingFieldFocus, fields) {
+        val order = pendingFieldFocus ?: return@LaunchedEffect
+        if (!fields.requestFocus(order)) {
+            withFrameNanos { }
+            fields.requestFocus(order)
+        }
+        pendingFieldFocus = null
+    }
+
     val fieldDetails = rememberFocusNavigation(
         axis = FocusAxis.Vertical,
         onExit = {
-            val index = fieldsRow?.fields?.indexOfFirst { it.id == activeField?.id } ?: -1
-            if (!fields.requestFocus(index)) fields.requestCurrent()
+            if (fieldTemplate != null) {
+                cancelNewField()
+            } else {
+                val index = fieldsRow?.fields?.indexOfFirst { it.id == activeField?.id } ?: -1
+                if (index < 0 || !fields.requestFocus(index)) fields.requestCurrent()
+            }
         },
     )
 
@@ -187,6 +239,12 @@ internal fun HomePanes(
                 title = selectedRow?.name ?: "Content Type",
                 titleDetail = if (selectedRow != null) ": Content Type" else null,
                 modifier = Modifier.fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        // Reserve space for the Fields header and a body row.
+                        val maxHeight = constraints.constrainHeight(maxOf(5, constraints.maxHeight - 6))
+                        val details = measurable.measure(constraints.copy(maxHeight = maxHeight))
+                        layout(details.width, details.height) { details.place(0, 0) }
+                    }
                     .onFocusChanged { detailsFocused = it.hasFocus }
                     .focusGroup(),
             ) {
@@ -195,8 +253,13 @@ internal fun HomePanes(
                 } else {
                     FocusNavigationGroup(details) {
                         ContentTypeDetails(
-                            row = selectedRow,
+                            row = fieldsRow ?: selectedRow,
                             editing = editingContentType,
+                            onDisplayFieldChange = { fieldId ->
+                                editDraft = editDraft?.let { draft ->
+                                    draft.copy(contentType = draft.contentType.copy(displayField = fieldId))
+                                }
+                            },
                             onEditingChange = { editing ->
                                 editDraft = if (editing) {
                                     ContentTypeDraft(
@@ -208,7 +271,7 @@ internal fun HomePanes(
                                 }
                                 draftFieldId = if (editing) selectedField?.id else null
                             },
-                            onEnterFields = fields::requestFirst,
+                            onEnterFields = { fields.requestFocus(0) || fields.requestFocus(NEW_FIELD_ORDER) },
                             onSave = { update ->
                                 editDraft?.let { draft ->
                                     onSave(selectedRow.id) { current ->
@@ -229,48 +292,84 @@ internal fun HomePanes(
                 }
             }
 
-            Row(Modifier.fillMaxWidth().weight(1f)) {
+            FieldPanes(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                selectedFieldType = fieldTypeIndex,
+                newFieldAnchor = newFieldAnchor,
+            ) {
                 BorderedTitledBox(
                     title = "Fields",
                     modifier = Modifier.fillMaxHeight()
                         .weight(1f)
-                        .onFocusChanged { fieldsFocused = it.hasFocus }
-                        .wrapFocusWithTab(fields)
-                        .focusControls(
-                            listOf(
-                                ControlHelp("↑/↓", "Browse fields"),
-                                ControlHelp("↵", "Field actions"),
-                                ControlHelp("Esc", "Back to details"),
-                            ),
-                        ),
+                        .onFocusChanged {
+                            fieldsFocused = it.hasFocus
+                            if (!it.hasFocus) fieldReorder = null
+                        },
                 ) {
                     fieldsRow?.let { row ->
                         key(row.id) {
-                            FocusNavigationGroup(fields) {
-                                FieldsTable(
-                                    contentType = row,
-                                    enabled = editingContentType,
-                                    highlightedFieldId = activeField?.id?.takeIf { showFieldDetails },
-                                    scroll = fieldsScroll,
-                                    onFieldSelected = { draftFieldId = it },
-                                    onExitAtTop = { details.requestFocus(EDITABLE_DETAILS_ORDER) },
-                                    onOpenFieldDetails = fieldDetails::requestFirst,
-                                )
-                            }
+                            FieldsPaneContent(
+                                row = if (orderedFields != null) row.copy(fields = orderedFields) else row,
+                                editing = editingContentType,
+                                highlightedFieldId = activeField?.id?.takeIf { showFieldDetails },
+                                reordering = reordering,
+                                onMoveField = { index -> fieldReorder = fieldReorder?.copy(targetIndex = index) },
+                                onFinishReorder = { confirm ->
+                                    val state = fieldReorder
+                                    if (confirm && state != null) {
+                                        editDraft = editDraft?.let { draft ->
+                                            val contentType = draft.contentType
+                                            draft.copy(contentType = contentType.copy(fields = state.applyTo(contentType.fields)))
+                                        }
+                                    }
+                                    fieldReorder = null
+                                },
+                                scroll = fieldsScroll,
+                                fields = fields,
+                                onFieldSelected = { draftFieldId = it },
+                                onExitAtTop = { details.requestFocus(EDITABLE_DETAILS_ORDER) },
+                                onOpenFieldDetails = fieldDetails::requestFirst,
+                                onChooseFieldType = { fieldTemplate = it },
+                                menuIndex = fieldTypeIndex,
+                                onMenuIndexChange = { fieldTypeIndex = it },
+                                onNewFieldPlaced = { newFieldAnchor = it },
+                            )
                         }
                     } ?: Text("Please select a content type.", textStyle = TextStyle.Dim + TextStyle.Italic)
                 }
 
                 BorderedTitledBox(
-                    title = activeField?.takeIf { showFieldDetails }?.let { activeField.name }
-                        ?: "Field",
-                    titleDetail = activeField?.takeIf { showFieldDetails }?.let { ": ${it.settingsSpec.typeLabel}" },
+                    title = if (fieldTemplate != null) "New Field" else activeField?.takeIf { showFieldDetails }?.name ?: "Field",
+                    titleDetail = (fieldTemplate ?: activeField?.takeIf { showFieldDetails })
+                        ?.let { ": ${it.settingsSpec.typeLabel}" },
                     modifier = Modifier.fillMaxHeight()
                         .weight(1.25f)
                         .onFocusChanged { fieldDetailsFocused = it.hasFocus }
                         .focusGroup(),
                 ) {
-                    if (fieldsRow == null || activeField == null || !showFieldDetails) {
+                    val template = fieldTemplate
+                    if (template != null && fieldsRow != null) {
+                        FocusNavigationGroup(fieldDetails, orderInParent = 1) {
+                            FieldDetails(
+                                field = template,
+                                enabled = true,
+                                identifierInUse = { id -> fieldsRow.fields.any { it.id == id } },
+                                onUpdateDraft = { id, update ->
+                                    editDraft?.let { draft ->
+                                        val contentType = draft.contentType
+                                        val updated = update(template)
+                                        editDraft = draft.copy(
+                                            contentType = contentType.copy(fields = (contentType.fields + updated).toMutableList()),
+                                        )
+                                        pendingFieldFocus = contentType.fields.size
+                                        fieldTemplate = null
+                                        draftFieldId = id
+                                    }
+                                },
+                                onCancelNew = cancelNewField,
+                            )
+                        }
+                    } else if (fieldsRow == null || activeField == null || !showFieldDetails) {
                         Text("Please select a field.", textStyle = TextStyle.Dim + TextStyle.Italic, modifier = Modifier.wrapped())
                     } else {
                         FocusNavigationGroup(fieldDetails, orderInParent = 1) {
@@ -302,6 +401,12 @@ internal fun HomePanes(
                                                 },
                                             )
                                             draftFieldId = fieldId
+                                        }
+                                    },
+                                    onReorder = {
+                                        val index = fieldsRow.fields.indexOfFirst { it.id == activeField.id }
+                                        if (editDraft != null && index >= 0 && fields.requestFocus(index)) {
+                                            fieldReorder = FieldReorder(activeField.id, index, index)
                                         }
                                     },
                                     onDelete = deleteField@{
@@ -345,13 +450,28 @@ private data class ContentTypeDraft(
     val savedOmittedFieldIds: Set<String>,
 )
 
+private data class FieldReorder(val fieldId: String, val originalIndex: Int, val targetIndex: Int) {
+    fun applyTo(fields: List<FieldDto>): MutableList<FieldDto> = fields.toMutableList().apply {
+        add(targetIndex, removeAt(originalIndex))
+    }
+}
+
 private const val EDITABLE_DETAILS_ORDER = 1
+private const val NEW_FIELD_ORDER = Int.MAX_VALUE
+private const val NEW_FIELD_LABEL = "New Field"
+
+private val fieldTemplates = listOf(
+    SymbolFieldDto(), TextFieldDto(), RichTextFieldDto(), IntegerFieldDto(), NumberFieldDto(),
+    BooleanFieldDto(), DateFieldDto(), LocationFieldDto(), ObjectFieldDto(), AssetFieldDto(),
+    EntryFieldDto(), SymbolArrayFieldDto(), AssetArrayFieldDto(), EntryArrayFieldDto(),
+)
 
 @Composable
 private fun ContentTypeDetails(
     row: ContentTypeDto,
     editing: Boolean,
     onEditingChange: (Boolean) -> Unit,
+    onDisplayFieldChange: (String?) -> Unit,
     onEnterFields: () -> Boolean,
     onSave: ((ContentTypeDto) -> ContentTypeDto) -> Unit,
     onDelete: () -> Unit,
@@ -360,6 +480,7 @@ private fun ContentTypeDetails(
     var name by remember(row.id, editing) { mutableStateOf(row.name) }
     var description by remember(row.id, editing) { mutableStateOf(row.description) }
     val tree = remember(row.id, editing) { JsonTreeState(initialProperty = "name") }
+    val scroll = remember(row.id, editing) { ScrollState() }
     val actions = rememberFocusNavigation(FocusAxis.Vertical)
     val details = rememberFocusNavigation(FocusAxis.Vertical)
     FocusFirstDetailOnEdit(editing, details)
@@ -370,24 +491,34 @@ private fun ContentTypeDetails(
         onEditingChange(false)
     }
 
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth().scrollDetailsByPage(scroll)) {
         FocusNavigationGroup(details, orderInParent = EDITABLE_DETAILS_ORDER) {
             Column(Modifier.weight(1f)) {
                 tree.StringProperties(
                     properties = listOf(
                         JsonStringProperty("id", row.id),
-                        JsonStringProperty("name", if (editing) name else row.name, maxLength = 50) { name = it },
+                        JsonStringProperty("name", if (editing) name else row.name, maxLength = 50) { name = it.orEmpty() },
                         JsonStringProperty("description", if (editing) description else row.description, maxLength = 500) {
-                            description = it.ifBlank { null }
+                            description = it?.ifBlank { null }
                         },
+                        JsonStringProperty(
+                            name = "displayField",
+                            value = row.displayField,
+                            choices = listOf(JsonStringChoice(null)) + row.fields
+                                .filter { it is SymbolFieldDto || it is TextFieldDto }
+                                .map { JsonStringChoice(it.id, it.name) },
+                            valueLabel = row.fields.firstOrNull { it.id == row.displayField }?.name,
+                            onChange = onDisplayFieldChange,
+                        ),
                     ),
                     editing = editing,
+                    scroll = scroll,
+                    propertyErrors = if (editing && updatedName.isEmpty()) {
+                        mapOf(listOf("name") to "Name is required.")
+                    } else emptyMap(),
                     onBackToActions = actions::requestCurrent,
                     onDownAtEnd = onEnterFields,
                 )
-                if (editing && updatedName.isEmpty()) {
-                    Text("Name is required.", color = AppTheme.colorScheme.error, modifier = Modifier.wrapped())
-                }
             }
         }
         FocusNavigationGroup(actions, orderInParent = 0) {
@@ -453,6 +584,15 @@ private fun FocusFirstDetailOnEdit(editing: Boolean, details: FocusNavigation) {
     }
 }
 
+private fun Modifier.scrollDetailsByPage(scroll: ScrollState): Modifier = onPreviewKeyEvent { event ->
+    val page = (scroll.viewportSize - 2).coerceAtLeast(1)
+    when (event) {
+        KeyEvent("PageUp") -> scroll.scrollBy(-page)
+        KeyEvent("PageDown") -> scroll.scrollBy(page)
+        else -> false
+    }
+}
+
 private fun Modifier.detailEditorKeys(
     editing: Boolean,
     switchGroup: () -> Boolean,
@@ -484,16 +624,20 @@ private fun FieldDetails(
     enabled: Boolean,
     identifierInUse: (String) -> Boolean,
     onUpdateDraft: (id: String, update: (FieldDto) -> FieldDto) -> Unit,
-    onDelete: () -> Boolean,
+    onDelete: (() -> Boolean)? = null,
+    onReorder: (() -> Unit)? = null,
+    onCancelNew: (() -> Unit)? = null,
 ) {
-    var editing by remember(field.id, enabled) { mutableStateOf(false) }
+    var editing by remember(field.id, enabled) { mutableStateOf(onCancelNew != null) }
     var showSaveBeforeDelete by remember(field.id, field.omitted, editing) { mutableStateOf(false) }
     val spec = field.settingsSpec
     val settings = remember(field, editing) { FieldSettingsDraft(field) }
     val tree = remember(field.id, editing) { JsonTreeState() }
     var settingsError by remember(field.id, editing) { mutableStateOf<String?>(null) }
+    var checkedDefaultValues by remember(field.id, editing) { mutableStateOf(false) }
     val scroll = remember(field.id, editing) { ScrollState() }
     val actions = rememberFocusNavigation(FocusAxis.Vertical)
+    val actionsScroll = remember(field.id, editing) { ScrollState() }
     val details = rememberFocusNavigation(FocusAxis.Vertical)
     FocusFirstDetailOnEdit(editing, details)
 
@@ -504,22 +648,19 @@ private fun FieldDetails(
         identifierInUse(id) -> "Id is already in use."
         else -> null
     }
-    val finishEditing = {
+    val defaultValueErrors = if (checkedDefaultValues) settings.defaultValueErrors(spec) else emptyMap()
+    val propertyErrors = if (editing) buildMap {
+        if (identifierError != null) put(listOf("id"), identifierError)
+        if (updatedName.isEmpty()) put(listOf("name"), "Name is required.")
+        putAll(defaultValueErrors)
+    } else emptyMap()
+    val finishEditing: () -> Unit = onCancelNew ?: {
         actions.requestFirst()
         editing = false
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().weight(1f).onPreviewKeyEvent { event ->
-                val page = (scroll.viewportSize - 2).coerceAtLeast(1)
-                when (event) {
-                    KeyEvent("PageUp") -> scroll.scrollBy(-page)
-                    KeyEvent("PageDown") -> scroll.scrollBy(page)
-                    else -> false
-                }
-            },
-        ) {
+        Row(Modifier.fillMaxWidth().weight(1f).scrollDetailsByPage(scroll)) {
             FocusNavigationGroup(details, orderInParent = EDITABLE_DETAILS_ORDER) {
                 tree.Content(
                     draft = settings,
@@ -527,6 +668,7 @@ private fun FieldDetails(
                     editing = editing,
                     scroll = scroll,
                     modifier = Modifier.fillMaxHeight().weight(1f),
+                    propertyErrors = propertyErrors,
                     onBackToActions = actions::requestCurrent,
                 )
             }
@@ -535,7 +677,8 @@ private fun FieldDetails(
                     modifier = Modifier.padding(left = 1)
                         .wrapFocusWithTab(actions, enabled = !editing)
                         .detailEditorKeys(editing, details::requestCurrent, finishEditing)
-                        .focusControls(actionHelp(editing, backLabel = if (editing) "Cancel edit" else "Fields")),
+                        .focusControls(actionHelp(editing, backLabel = if (editing) "Cancel edit" else "Fields"))
+                        .verticalScroll(actionsScroll, showOverflow = false),
                     horizontalAlignment = Alignment.End,
                 ) {
                     TextButton(
@@ -546,14 +689,15 @@ private fun FieldDetails(
                             if (editing) {
                                 when {
                                     identifierError != null || updatedName.isEmpty() -> {
-                                        settingsError = identifierError ?: "Name is required."
                                         tree.selectProperty(if (identifierError != null) "id" else "name")
                                         details.requestCurrent()
                                     }
                                     else -> {
-                                        val inputError = settings.error(spec)
-                                        if (inputError != null) {
-                                            settingsError = inputError
+                                        val invalidDefault = settings.defaultValueErrors(spec).keys.firstOrNull()
+                                        if (invalidDefault != null) {
+                                            checkedDefaultValues = true
+                                            tree.selectProperty(*invalidDefault.toTypedArray())
+                                            details.requestCurrent()
                                         } else {
                                             val confirmed = runCatching {
                                                 settings.applyTo(field.withDetails(
@@ -565,7 +709,7 @@ private fun FieldDetails(
                                             }
                                             confirmed.onSuccess { updated ->
                                                 onUpdateDraft(id) { updated }
-                                                finishEditing()
+                                                if (onCancelNew == null) finishEditing()
                                             }.onFailure {
                                                 settingsError = "Check the default values and validation settings."
                                             }
@@ -599,12 +743,15 @@ private fun FieldDetails(
                                 onUpdateDraft(field.id) { current -> current.withDetails(omitted = !current.omitted) }
                             },
                         )
-                        if (field.omitted) {
+                        if (onReorder != null) {
+                            TextButton("Reorder", enabled = enabled, focusOrder = 3, onClick = onReorder)
+                        }
+                        if (field.omitted && onDelete != null) {
                             TextButton(
                                 text = "Delete",
                                 color = AppTheme.colorScheme.danger,
                                 enabled = enabled,
-                                focusOrder = 3,
+                                focusOrder = 4,
                                 onClick = { showSaveBeforeDelete = !onDelete() },
                             )
                         }
@@ -622,45 +769,229 @@ private fun FieldDetails(
 }
 
 @Composable
+private fun FieldPanes(
+    modifier: Modifier,
+    selectedFieldType: Int?,
+    newFieldAnchor: IntOffset?,
+    content: @Composable RowScope.() -> Unit,
+) {
+    var bounds by remember { mutableStateOf<IntRect?>(null) }
+    Box(modifier.onPlaced { bounds = IntRect(it.position, it.size) }) {
+        Row(Modifier.fillMaxSize(), content = content)
+
+        val pane = bounds
+        if (selectedFieldType != null && newFieldAnchor != null && pane != null && pane.height > 0) {
+            // The dropdown can extend over Field Details without changing either pane's layout.
+            Box(Modifier.matchParentSize().clipToBounds()) {
+                val anchor = newFieldAnchor - IntOffset(pane.left, pane.top)
+                val spaceBelow = (pane.height - anchor.y + 1).coerceIn(0, pane.height)
+                val availableHeight = if (spaceBelow >= minOf(5, pane.height)) spaceBelow else pane.height
+                FieldTypeDropdown(selectedFieldType, availableHeight, anchor)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FieldsPaneContent(
+    row: ContentTypeDto,
+    editing: Boolean,
+    highlightedFieldId: String?,
+    reordering: FieldReorder?,
+    onMoveField: (Int) -> Unit,
+    onFinishReorder: (Boolean) -> Unit,
+    scroll: ScrollState,
+    fields: FocusNavigation,
+    onFieldSelected: (String?) -> Unit,
+    onExitAtTop: () -> Boolean,
+    onOpenFieldDetails: () -> Boolean,
+    onChooseFieldType: (FieldDto) -> Unit,
+    menuIndex: Int?,
+    onMenuIndexChange: (Int?) -> Unit,
+    onNewFieldPlaced: (IntOffset) -> Unit,
+) {
+    Box(
+        Modifier.fillMaxSize()
+            .focusControls(
+                if (reordering != null) listOf(
+                    ControlHelp("↑/↓", "Move field"),
+                    ControlHelp("↵", "Confirm"),
+                    ControlHelp("Esc", "Cancel"),
+                ) else if (menuIndex != null) listOf(
+                    ControlHelp("↑/↓", "Field type"),
+                    ControlHelp("↵", "Use"),
+                    ControlHelp("Esc", "Close"),
+                ) else listOf(
+                    ControlHelp("↑/↓", "Browse fields"),
+                    ControlHelp("↵", "Use"),
+                    ControlHelp("Tab", "Next row"),
+                    ControlHelp("Esc", "Details"),
+                ),
+            )
+            .onPreviewKeyEvent { event ->
+                if (event.ctrl || event.alt) return@onPreviewKeyEvent false
+                val index = menuIndex ?: return@onPreviewKeyEvent false
+                when (event) {
+                    KeyEvent("ArrowUp") -> onMenuIndexChange((index - 1).coerceAtLeast(0))
+                    KeyEvent("ArrowDown") -> onMenuIndexChange((index + 1).coerceAtMost(fieldTemplates.lastIndex))
+                    KeyEvent("Enter"), KeyEvent(" ") -> {
+                        onMenuIndexChange(null)
+                        onChooseFieldType(fieldTemplates[index])
+                    }
+                    KeyEvent("Escape") -> onMenuIndexChange(null)
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            }
+            .wrapFocusWithTab(fields, enabled = reordering == null),
+    ) {
+        FocusNavigationGroup(fields) {
+            FieldsTable(
+                contentType = row,
+                enabled = editing,
+                highlightedFieldId = highlightedFieldId,
+                reordering = reordering,
+                onMoveField = onMoveField,
+                onFinishReorder = onFinishReorder,
+                scroll = scroll,
+                onFieldSelected = onFieldSelected,
+                onExitAtTop = onExitAtTop,
+                onOpenFieldDetails = onOpenFieldDetails,
+                onNewField = { onMenuIndexChange(0) },
+                onNewFieldBlur = { onMenuIndexChange(null) },
+                onNewFieldPlaced = onNewFieldPlaced,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FieldTypeDropdown(selected: Int, availableHeight: Int, anchor: IntOffset) {
+    val borderRows = if (availableHeight >= 3) 2 else 0
+    val frame = if (borderRows > 0) Modifier.border() else Modifier
+    Column(
+        Modifier.layout { measurable, constraints ->
+            if (constraints.maxWidth <= borderRows) return@layout layout(0, 0) {}
+            val menu = measurable.measure(constraints)
+            val left = anchor.x.coerceIn(0, constraints.maxWidth - menu.width)
+            val top = (anchor.y - 1).coerceIn(0, constraints.maxHeight - menu.height)
+            layout(left + menu.width, top + menu.height) { menu.place(left, top) }
+        }.drawBehind { clear() }
+            .then(frame)
+            .padding(horizontal = 1),
+    ) {
+        DropdownOptions(fieldTemplates.size, selected, availableHeight - borderRows) { index ->
+            Text(
+                fieldTemplates[index].settingsSpec.typeLabel,
+                background = if (index == selected) AppTheme.colorScheme.focused else Color.Unspecified,
+            )
+        }
+    }
+}
+
+private class FieldsTablePlacement {
+    var viewportTop = 0
+    val rows = mutableMapOf<String, IntRange>()
+}
+
+@Composable
 private fun FieldsTable(
     contentType: ContentTypeDto,
     enabled: Boolean,
     highlightedFieldId: String?,
+    reordering: FieldReorder?,
+    onMoveField: (Int) -> Unit,
+    onFinishReorder: (Boolean) -> Unit,
     scroll: ScrollState,
-    onFieldSelected: (String) -> Unit,
+    onFieldSelected: (String?) -> Unit,
     onExitAtTop: () -> Boolean,
     onOpenFieldDetails: () -> Boolean,
+    onNewField: () -> Unit,
+    onNewFieldBlur: () -> Unit,
+    onNewFieldPlaced: (IntOffset) -> Unit,
 ) {
-    val fields = remember(contentType.fields) { contentType.fields.withIndex().toList() }
+    val fields = remember(contentType.fields, enabled) {
+        val existing = contentType.fields.withIndex().toList()
+        if (enabled) existing + listOf(null) else existing
+    }
+    val placement = remember { FieldsTablePlacement() }
+
+    fun revealMovedRow(index: Int, targetIndex: Int) {
+        if (index == targetIndex) return
+        val current = placement.rows[contentType.fields[index].id] ?: return
+        val destination = placement.rows[contentType.fields[targetIndex].id] ?: return
+        val height = current.last - current.first + 1
+        val top = if (targetIndex < index) destination.first else destination.last + 1 - height
+        val relativeTop = top - placement.viewportTop
+        scroll.scrollBy(scroll.deltaToReveal(relativeTop, relativeTop + height))
+    }
+
+    var newFieldFocused by remember { mutableStateOf(false) }
+    val newFieldStyle = if (newFieldFocused) TextStyle.Bold else TextStyle.Bold + TextStyle.Dim
 
     Table(
         items = fields,
         modifier = Modifier.fillMaxSize(),
-        bodyModifier = Modifier.verticalScroll(scroll),
-        rowModifier = { index, (_, field) ->
-            Modifier.navigationFocusable(
-                order = index,
-                enabled = enabled,
-                onFocusChanged = { state -> if (state.isFocused) onFieldSelected(field.id) },
+        bodyModifier = Modifier.onPlaced { placement.viewportTop = it.position.y }.verticalScroll(scroll),
+        rowModifier = { index, item ->
+            val fieldId = item?.value?.id
+            val moving = fieldId != null && fieldId == reordering?.fieldId
+            val modifier = if (fieldId != null) {
+                Modifier.onPlaced {
+                    val top = it.position.y
+                    placement.rows[fieldId] = top until top + it.size.height
+                }
+            } else Modifier
+            modifier.navigationFocusable(
+                order = item?.index ?: NEW_FIELD_ORDER,
+                enabled = enabled && (reordering == null || moving),
+                onFocusChanged = { state ->
+                    if (item == null) {
+                        newFieldFocused = state.isFocused
+                        if (!state.isFocused) onNewFieldBlur()
+                    }
+                    if (state.isFocused) onFieldSelected(item?.value?.id)
+                },
                 onKeyEvent = { event ->
-                    when (event) {
-                        KeyEvent("Enter") -> onOpenFieldDetails()
-                        KeyEvent("ArrowUp") -> index == 0 && onExitAtTop()
+                    if (moving && !event.ctrl && !event.alt) {
+                        when (event) {
+                            KeyEvent("ArrowUp"), KeyEvent("ArrowDown") -> {
+                                val offset = if (event.key == "ArrowUp") -1 else 1
+                                val target = (item.index + offset).coerceIn(contentType.fields.indices)
+                                revealMovedRow(item.index, target)
+                                onMoveField(target)
+                            }
+                            KeyEvent("Enter") -> onFinishReorder(true)
+                            KeyEvent("Escape") -> {
+                                revealMovedRow(item.index, reordering.originalIndex)
+                                onFinishReorder(false)
+                            }
+                        }
+                        true
+                    } else when {
+                        item == null && (event == KeyEvent("Enter") || event == KeyEvent(" ")) -> {
+                            onNewField()
+                            true
+                        }
+                        event == KeyEvent("Enter") -> onOpenFieldDetails()
+                        event == KeyEvent("ArrowUp") && index == 0 -> onExitAtTop()
                         else -> false
                     }
                 },
             )
         },
         emptyContent = { Text("No fields.", textStyle = TextStyle.Dim) },
-        rowKey = { (_, field) -> field.id },
+        rowKey = { it?.value?.id ?: Unit },
+        spanAfterFirst = { it == null },
     ) {
         column(
             fitContents = true,
             header = { TableHeading("#", alignment = Alignment.End) },
-            cell = { (index, field) ->
+            cell = { item ->
                 TableCell(
-                    value = (index + 1).toString(),
-                    focused = field.id == highlightedFieldId,
+                    value = item?.let { (it.index + 1).toString() } ?: "+",
+                    focused = if (item == null) newFieldFocused else item.value.id == highlightedFieldId,
+                    textStyle = if (item == null) newFieldStyle else TextStyle.Unspecified,
                     alignment = Alignment.End,
                 )
             }
@@ -668,34 +999,40 @@ private fun FieldsTable(
 
         column(
             header = { TableHeading("Id") },
-            cell = { (_, field) ->
+            cell = { item ->
                 TableCell(
-                    value = field.id,
-                    focused = field.id == highlightedFieldId
+                    value = item?.value?.id ?: NEW_FIELD_LABEL,
+                    focused = if (item == null) newFieldFocused else item.value.id == highlightedFieldId,
+                    textStyle = if (item == null) newFieldStyle else TextStyle.Unspecified,
+                    modifier = if (item == null) Modifier.onPlaced {
+                        val labelWidth = (NEW_FIELD_LABEL.length + 1).coerceAtMost(it.size.width)
+                        onNewFieldPlaced(it.position + IntOffset(labelWidth, 0))
+                    } else Modifier,
                 )
             }
         )
 
         column(
             header = { TableHeading("Name") },
-            cell = { (_, field) ->
-                TableCell(
-                    value = field.name,
-                    focused = field.id == highlightedFieldId
-                )
+            cell = { item ->
+                item?.value?.let { field ->
+                    TableCell(value = field.name, focused = field.id == highlightedFieldId)
+                }
             }
         )
 
         column(
             weight = 0.5f,
             header = { TableHeading("Localized", alignment = Alignment.End, paddingRight = 0) },
-            cell = { (_, field) ->
-                TableCell(
-                    value = field.localized.asSymbol(),
-                    focused = field.id == highlightedFieldId,
-                    alignment = Alignment.End,
-                    paddingRight = 0
-                )
+            cell = { item ->
+                item?.value?.let { field ->
+                    TableCell(
+                        value = field.localized.asSymbol(),
+                        focused = field.id == highlightedFieldId,
+                        alignment = Alignment.End,
+                        paddingRight = 0,
+                    )
+                }
             }
         )
     }
@@ -725,11 +1062,12 @@ private fun TableCell(
     paddingRight: Int = 1,
     alignment: Alignment.Horizontal = Alignment.Start,
     focused: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     Text(
         value = value,
         background = if (focused) AppTheme.colorScheme.focused else color,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .padding(right = paddingRight)
             .wrapped()
             .textAlign(alignment),

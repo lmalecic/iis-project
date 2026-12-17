@@ -102,17 +102,9 @@ private class ScrollRelocationNode(
         // area after synchronous layout so the focused row never remains behind an overlay.
         while (isAttached && childCoordinates.isAttached) {
             val bounds = boundsProvider() ?: return
-            val indicators = state.indicators(showOverflow)
-            val visibleTop = if (indicators.top.isNotEmpty()) 1 else 0
-            val visibleBottom = state.viewportSize - if (indicators.bottom.isNotEmpty()) 1 else 0
             val top = childCoordinates.position.y + bounds.top - viewport.position.y
             val bottom = childCoordinates.position.y + bounds.bottom - viewport.position.y
-            val delta = when {
-                bounds.height > visibleBottom - visibleTop -> top - visibleTop
-                top < visibleTop -> top - visibleTop
-                bottom > visibleBottom -> bottom - visibleBottom
-                else -> 0
-            }
+            val delta = state.deltaToReveal(top, bottom, showOverflow)
             if (!state.scrollBy(delta)) break
             remeasurement.handle?.forceRemeasure()
         }
@@ -145,6 +137,19 @@ private data class OverflowIndicator(val state: ScrollState, val enabled: Boolea
     }
 }
 
+
+internal fun ScrollState.deltaToReveal(top: Int, bottom: Int, showOverflow: Boolean = true): Int {
+    if (viewportSize == 0) return 0
+    val indicators = indicators(showOverflow)
+    val visibleTop = if (indicators.top.isNotEmpty()) 1 else 0
+    val visibleBottom = viewportSize - if (indicators.bottom.isNotEmpty()) 1 else 0
+    return when {
+        bottom - top > visibleBottom - visibleTop -> top - visibleTop
+        top < visibleTop -> top - visibleTop
+        bottom > visibleBottom -> bottom - visibleBottom
+        else -> 0
+    }
+}
 
 private data class ScrollIndicators(val top: String = "", val bottom: String = "")
 

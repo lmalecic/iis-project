@@ -96,15 +96,7 @@ internal fun TextInputField(
     val text = value.text
     val cursor = value.cursor.coerceIn(0, text.length)
 
-    var cursorVisible by remember(active, text, cursor) { mutableStateOf(true) }
-    LaunchedEffect(active, text, cursor) {
-        if (active) {
-            while (true) {
-                delay(500.milliseconds)
-                cursorVisible = !cursorVisible
-            }
-        }
-    }
+    val cursorVisible = rememberInputCursorVisible(value, active)
 
     Row(modifier) {
         val showingPlaceholder = text.isEmpty()
@@ -140,4 +132,19 @@ internal fun TextInputField(
             Text(displayText, color = color, textStyle = textStyle)
         }
     }
+}
+
+@Composable
+internal fun rememberInputCursorVisible(value: TextInputValue, active: Boolean): Boolean {
+    var cursorVisible by remember(active, value) { mutableStateOf(true) }
+    LaunchedEffect(active, value) {
+        if (active) {
+            while (true) {
+                delay(500.milliseconds)
+                cursorVisible = !cursorVisible
+            }
+        }
+    }
+
+    return cursorVisible
 }

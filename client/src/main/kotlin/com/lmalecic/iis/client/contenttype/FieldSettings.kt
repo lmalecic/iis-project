@@ -187,12 +187,14 @@ internal class FieldSettingsDraft(field: FieldDto) {
         set(path, nodes.arrayNode().addAll(items))
     }
 
-    fun error(spec: FieldSettingsSpec): String? {
-        if (keys(listOf("defaultValues")).any { locale ->
-                val value = value(listOf("defaultValues", locale))
-                value == null || value.isNull || (spec.arrayDefaults && value.isEmpty)
-            }) return "Enter a default value for each locale."
-        return null
+    fun defaultValueErrors(spec: FieldSettingsSpec): Map<List<String>, String> = buildMap {
+        for (locale in keys(listOf("defaultValues"))) {
+            val path = listOf("defaultValues", locale)
+            val value = value(path)
+            if (value == null || value.isNull || (spec.arrayDefaults && value.isEmpty)) {
+                put(path, "Enter a default value.")
+            }
+        }
     }
 
     fun applyTo(field: FieldDto): FieldDto {

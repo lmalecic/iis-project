@@ -50,7 +50,10 @@ class TableScope<T> internal constructor() {
     }
 }
 
-/** [bodyModifier] applies below the header, so the body can scroll independently. */
+/**
+ * [bodyModifier] applies below the header, so the body can scroll independently.
+ * [spanAfterFirst] gives the second cell the remaining row width, skipping later cells.
+ */
 @Composable
 fun <T> Table(
     items: List<T>,
@@ -59,6 +62,7 @@ fun <T> Table(
     rowModifier: @Composable (index: Int, item: T) -> Modifier = { _, _ -> Modifier },
     emptyContent: @Composable () -> Unit = {},
     rowKey: ((T) -> Any)? = null,
+    spanAfterFirst: (T) -> Boolean = { false },
     content: TableScope<T>.() -> Unit,
 ) {
     val columns = TableScope<T>().apply(content).columns
@@ -84,6 +88,7 @@ fun <T> Table(
                             columns,
                             widths,
                             modifier = rowModifier(index, item),
+                            spanAfterFirst = spanAfterFirst(item),
                             alignment = { it.cellAlignment },
                         ) { it.cell(item) }
                     }
@@ -98,15 +103,23 @@ private fun <T> TableRow(
     columns: List<TableColumn<T>>,
     widths: FittedColumnWidths?,
     modifier: Modifier = Modifier,
+    spanAfterFirst: Boolean = false,
     alignment: (TableColumn<T>) -> Alignment,
     cell: @Composable (TableColumn<T>) -> Unit,
 ) {
     Row(modifier.fillMaxWidth()) {
-        columns.forEachIndexed { index, column ->
-            val weight = if (column.fitContents) Modifier else Modifier.weight(column.weight)
-            val sizing = if (widths == null) Modifier else TableCellWidth(widths, index, column.fitContents)
+        val visibleColumns = if (spanAfterFirst) columns.take(2) else columns
+        visibleColumns.forEachIndexed { index, column ->
+            val cellModifier = if (spanAfterFirst && index == 1) {
+                val remainingWeight = columns.drop(1).filterNot { it.fitContents }.sumOf { it.weight.toDouble() }.toFloat()
+                Modifier.weight(remainingWeight.takeIf { it > 0f } ?: 1f)
+            } else {
+                val weight = if (column.fitContents) Modifier else Modifier.weight(column.weight)
+                val sizing = if (widths == null) Modifier else TableCellWidth(widths, index, column.fitContents)
+                weight.then(sizing)
+            }
             Box(
-                modifier = weight.then(sizing).then(column.modifier),
+                modifier = cellModifier.then(column.modifier),
                 contentAlignment = alignment(column),
             ) {
                 cell(column)

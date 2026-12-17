@@ -30,10 +30,13 @@ import com.lmalecic.iis.dto.contenttype.field.IntegerFieldDto
 import com.lmalecic.iis.dto.contenttype.field.NumberFieldDto
 import com.lmalecic.iis.dto.contenttype.field.RichTextFieldDto
 import com.lmalecic.iis.dto.contenttype.field.SymbolArrayFieldDto
+import com.lmalecic.iis.dto.contenttype.field.SymbolFieldDto
 import com.lmalecic.iis.dto.contenttype.rule.Mark
 import com.lmalecic.iis.dto.contenttype.rule.NodeType
 import com.lmalecic.iis.dto.contenttype.rule.SizeRuleDto
+import com.lmalecic.iis.dto.contenttype.rule.UniqueRuleDto
 import com.lmalecic.iis.dto.contenttype.validations.ArrayValidationsDto
+import com.lmalecic.iis.dto.contenttype.validations.SymbolValidationsDto
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -94,6 +97,23 @@ class FieldSettingsTest {
     }
 
     @Test
+    fun `wrapped values stay in the same property and scalar Backspace clears the value`() {
+        val longName = "A".repeat(75)
+        val field = SymbolArrayFieldDto(id = "tags", name = longName)
+        val draft = FieldSettingsDraft(field)
+
+        testTree(field, draft) {
+            val wrapped = press(KeyboardEvent.Down)
+            val nameLine = wrapped.lines().indexOfFirst { "\"name\": \"AAAA" in it }
+            assertTrue(nameLine >= 0 && wrapped.lines()[nameLine + 1].trimStart().startsWith("AAAA"), wrapped)
+            val cleared = press(127)
+            assertTrue("\"name\": \"\"" in cleared, cleared)
+            assertEquals("", draft.value(listOf("name"))?.asString())
+            assertEquals("tags", draft.value(listOf("id"))?.asString())
+        }
+    }
+
+    @Test
     fun `array entries append until Escape and Backspace removes the selected node`() {
         val field = SymbolArrayFieldDto(validations = ArrayValidationsDto(size = SizeRuleDto(min = 1)))
         val draft = FieldSettingsDraft(field)
@@ -102,23 +122,25 @@ class FieldSettingsTest {
         testTree(field, draft) {
             val expanded = press(KeyboardEvent.Down)
             assertTrue("\"defaultValues\": null" in expanded, expanded)
-            assertTrue("\"validations\": {" in expanded && "\"min\": 1" in expanded && "\"max\": null" in expanded, expanded)
-            assertFalse("+ Add" in expanded, expanded)
-            repeat(3) { press(KeyboardEvent.Down) }
-            val defaults = press(13) // Enter defaultValues.
-            assertTrue(defaults.lines().any { it.trim() == "[ + Add ]" }, defaults)
+            assertTrue("\"validations\": {" in expanded && "\"min\": 1" in expanded, expanded)
+            assertFalse("+ Add item" in expanded, expanded)
+            repeat(2) { press(KeyboardEvent.Down) }
+            val defaults = press(KeyboardEvent.Down)
+            assertTrue("\"defaultValues\": null + Add item" in defaults, defaults)
+            val afterRight = press(KeyboardEvent.Right)
+            assertTrue("\"defaultValues\": null + Add item" in afterRight, afterRight)
+            assertNull(draft.value(listOf("defaultValues")))
             val popup = press(13)
             val popupLines = popup.lines()
             val borderRow = popupLines.indexOfFirst { "╭─" in it }
-            val addRow = popupLines.indexOfFirst { "[ + Add ]" in it }
+            val addRow = popupLines.indexOfFirst { "\"defaultValues\": null + Add item" in it }
             assertTrue(borderRow >= 0 && borderRow + 1 == addRow, popup)
-            assertTrue(popupLines[borderRow].indexOf("╭") > popupLines[addRow].indexOf("]"), popup)
+            val addEnd = popupLines[addRow].indexOf("+ Add item") + "+ Add item".length
+            assertTrue(popupLines[borderRow].indexOf("╭") >= addEnd, popup)
             assertTrue("│ en-US │" in popup && "─╯" in popup, popup)
             val styles = styled()
             assertTrue(Regex("""\u001B\[34(?:;[0-9]+)*m"id"""").containsMatchIn(styles), styles)
-            val styledBorder = styles.lines().first { "╭" in it }
-            assertTrue(Regex("""\u001B\[39;22m╭""").containsMatchIn(styledBorder), styledBorder)
-            assertFalse(Regex("""\u001B\[(?:[0-9]+;)*40(?:;[0-9]+)*m""").containsMatchIn(styledBorder), styledBorder)
+            assertTrue(Regex("""\u001B\[[0-9;]*1;2m\+ Add item""").containsMatchIn(styles), styles)
             press(13) // Add en-US.
             assertEquals(setOf("en-US"), draft.keys(listOf("defaultValues")))
             assertTrue("│ No options available │" in press(13))
@@ -127,13 +149,12 @@ class FieldSettingsTest {
             assertEquals(setOf("en-US"), draft.keys(listOf("defaultValues")))
             press(27) // Close the empty menu.
             val locale = press(KeyboardEvent.Down)
-            assertTrue("\"en-US\": []" in locale, locale)
-            val array = press(13) // Enter the empty locale array.
-            assertTrue(Regex(""""en-US": \[\s*\[ \+ Add ]""").containsMatchIn(array), array)
-            val exited = press(27)
-            assertTrue("\"en-US\": []" in exited, exited)
-            press(13) // Re-enter the empty array.
-            press(13) // Start appending.
+            assertTrue("\"en-US\": [ + Add item ]" in locale, locale)
+            assertFalse("\"defaultValues\": { + Add item" in locale, locale)
+            val compactArray = press(KeyboardEvent.Right)
+            assertTrue("\"en-US\": [ + Add item ]" in compactArray, compactArray)
+            val array = press(13) // Start appending without expanding the empty array.
+            assertTrue("\"en-US\": [ + Add item \"" in array, array)
             assertTrue("Enter a valid value." in press(13))
             assertTrue(draft.items(localePath).isEmpty())
             press('A'.code)
@@ -152,25 +173,24 @@ class FieldSettingsTest {
             assertTrue(addLine >= 0 && addLine < firstItem && firstItem < secondItem, appended)
             press('C'.code)
             press(27) // Drop unfinished input.
-            press(27) // Return to the locale row.
             val collapsedArray = press(KeyboardEvent.Left)
             assertTrue("\"en-US\": [ 2 items ]" in collapsedArray && "\"A\"" !in collapsedArray, collapsedArray)
-            press(13) // Reopen the locale array at + Add.
+            press(KeyboardEvent.Right) // Reopen the array and navigate to its entries.
             repeat(2) { press(KeyboardEvent.Down) } // Focus B.
             press(127)
             assertEquals(listOf("A"), draft.items(localePath).map { it.asString() })
-            press(27) // Return to the locale row within defaultValues.
+            press(KeyboardEvent.Up) // Return to the locale row.
             press(127)
             assertNull(draft.value(localePath))
-            press(27) // Return to the root.
-            press(KeyboardEvent.Down)
+            val emptyObject = press(KeyboardEvent.Right)
+            assertTrue("\"defaultValues\": { + Add item }" in emptyObject, emptyObject)
+            press(KeyboardEvent.Down) // defaultValues → validations.
             val collapsedObject = press(KeyboardEvent.Left)
             assertTrue("\"validations\": { ... }" in collapsedObject && "\"min\"" !in collapsedObject, collapsedObject)
-            press(13) // Enter validations at + Add.
+            press(KeyboardEvent.Right)
             press(KeyboardEvent.Down) // Size.
-            val properties = press(13) // Enter size.
+            val properties = press(KeyboardEvent.Down) // Min, without entering Size.
             assertTrue("\"min\": 1" in properties && "\"max\": null" in properties, properties)
-            press(KeyboardEvent.Up) // First property remains selected at its boundary.
             press(13)
             press('2'.code)
             press(13)
@@ -183,15 +203,12 @@ class FieldSettingsTest {
         val field = RichTextFieldDto()
         val draft = FieldSettingsDraft(field)
 
-        testTree(field, draft) {
+        testTree(field, draft, height = 15) {
             repeat(4) { press(KeyboardEvent.Down) }
-            press(13) // Enter validations.
-            press(13) // Open the available rules.
+            press(13) // Open the available rules directly from validations.
             press(KeyboardEvent.Down)
             press(13) // Enabled marks.
-            press(KeyboardEvent.Down)
-            press(13) // Enter Enabled marks.
-            press(13) // Enter marks.
+            repeat(2) { press(KeyboardEvent.Down) } // Enabled marks → marks.
             val picker = press(13)
             assertTrue("\"bold\"" in picker && "\"italic\"" in picker, picker)
             val pickerStyles = styled()
@@ -201,16 +218,17 @@ class FieldSettingsTest {
             press(13) // Add bold.
             press(13) // Reopen the remaining enum choices.
             press(13) // Add italic (bold is no longer offered).
-            press(27) // marks.
-            press(27) // enabledMarks.
-            press(KeyboardEvent.Up) // + Add rule.
+            repeat(2) { press(KeyboardEvent.Up) } // marks → enabledMarks → validations.
             press(13)
             press(KeyboardEvent.Down)
             press(13) // Enabled node types.
-            repeat(2) { press(KeyboardEvent.Down) }
-            press(13) // Enter Enabled node types.
-            press(13) // Enter nodeTypes.
-            assertTrue("\"heading-1\"" in press(13))
+            repeat(6) { press(KeyboardEvent.Down) } // Walk through marks to the nodeTypes property.
+            val nodes = press(13)
+            assertTrue("\"heading-1\"" in nodes && "│ ↓ ..." in nodes, nodes)
+            repeat(12) { press(KeyboardEvent.Down) }
+            val afterScrolling = press(KeyboardEvent.Down)
+            assertTrue("│ ↑ ..." in afterScrolling, afterScrolling)
+            repeat(20) { press(KeyboardEvent.Up) }
             press(13)
         }
 
@@ -220,7 +238,48 @@ class FieldSettingsTest {
         assertNull(field.validations)
     }
 
-    private fun testTree(field: FieldDto, draft: FieldSettingsDraft, block: suspend TreeTest.() -> Unit) = runTest {
+    @Test
+    fun `unique displays as an object in preview with a null message`() {
+        val field = SymbolFieldDto(validations = SymbolValidationsDto(unique = UniqueRuleDto()))
+        testTree(field, FieldSettingsDraft(field), editing = false) {
+            val preview = press(KeyboardEvent.Down)
+            assertTrue("\"unique\": {" in preview && "\"message\": null" in preview, preview)
+            assertFalse("\"unique\": true" in preview, preview)
+        }
+    }
+
+    @Test
+    fun `arrows reach Unique properties without entering their parent objects`() {
+        val field = SymbolFieldDto(validations = SymbolValidationsDto(unique = UniqueRuleDto()))
+        val draft = FieldSettingsDraft(field)
+        val uniquePath = listOf("validations", "unique")
+
+        testTree(field, draft) {
+            repeat(6) { press(KeyboardEvent.Down) } // Reach unique through the expanded validations object.
+            assertTrue("\"message\": null" in press(KeyboardEvent.Left))
+            press(KeyboardEvent.Down) // unique → message.
+            press(13)
+            press('A'.code)
+            press(13)
+            assertEquals("A", draft.value(uniquePath + "message")?.asString())
+            press(KeyboardEvent.Up) // message → unique.
+            press(KeyboardEvent.Down)
+            val cleared = press(127)
+            assertTrue("\"unique\": {" in cleared && "\"message\": null" in cleared, cleared)
+            assertTrue(draft.value(uniquePath)?.asBoolean() == true)
+        }
+
+        val confirmed = draft.applyTo(field) as SymbolFieldDto
+        assertEquals(true, confirmed.validations?.unique?.toJson())
+    }
+
+    private fun testTree(
+        field: FieldDto,
+        draft: FieldSettingsDraft,
+        height: Int = 21,
+        editing: Boolean = true,
+        block: suspend TreeTest.() -> Unit,
+    ) = runTest {
         var frame by mutableIntStateOf(0)
         var requestFirst: () -> Boolean = { false }
         val tree = JsonTreeState()
@@ -235,12 +294,12 @@ class FieldSettingsTest {
                         FocusNavigationGroup(navigation) {
                             Column(Modifier.width(65)) {
                                 Text(frame.toString())
-                                tree.Content(draft, field.settingsSpec, true, scroll, Modifier.height(21)) { false }
+                                tree.Content(draft, field.settingsSpec, editing, scroll, Modifier.height(height)) { false }
                             }
                         }
                     }
                 }
-                assertTrue(requestFirst())
+                if (editing) assertTrue(requestFirst())
                 val press: suspend (Int) -> String = { key ->
                     sendKeyEvent(KeyboardEvent(key))
                     testScheduler.runCurrent()
