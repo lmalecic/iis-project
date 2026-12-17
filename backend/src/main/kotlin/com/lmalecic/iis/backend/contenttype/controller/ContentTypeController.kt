@@ -42,4 +42,5 @@ class ContentTypeController(
 
     @DeleteMapping("/{id}")
     fun deleteContentType(@PathVariable id: String) = this.contentTypeService.deleteById(id)
+        ?: throw ResourceNotFoundException("Content Type $id not found!")
 }

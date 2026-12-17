@@ -8,8 +8,10 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.accept
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -32,10 +34,6 @@ class ContentTypeRestClient(
             jackson()
         }
     }
-
-    suspend fun getContentTypes(): List<ContentTypeDto> = httpClient.get(baseUrl) {
-        accept(ContentType.Application.Json)
-    }.body<List<ContentTypeDto>>()
 
     override suspend fun importFile(file: File): ContentTypeDto {
         val format = when (file.extension.lowercase()) {
@@ -61,6 +59,26 @@ class ContentTypeRestClient(
             }
         }
     }
+
+    suspend fun getContentTypes(): List<ContentTypeDto> = httpClient.get(baseUrl) {
+        accept(ContentType.Application.Json)
+    }.body<List<ContentTypeDto>>()
+
+    suspend fun getContentType(id: String): ContentTypeDto = httpClient.get("$baseUrl/$id") {
+        accept(ContentType.Application.Json)
+    }.body<ContentTypeDto>()
+
+    suspend fun createContentType(dto: ContentTypeDto) = httpClient.post(baseUrl) {
+        accept(ContentType.Application.Json)
+    }.body<ContentTypeDto>()
+
+    suspend fun updateContentType(dto: ContentTypeDto) = httpClient.put("$baseUrl/${dto.id}") {
+        accept(ContentType.Application.Json)
+    }.body<ContentTypeDto>()
+
+    suspend fun deleteContentType(id: String) = httpClient.delete("$baseUrl/$id") {
+        accept(ContentType.Application.Json)
+    }.body<ContentTypeDto?>()
 
     override fun close() {
         this.httpClient.close()
