@@ -196,10 +196,11 @@ internal class JsonTreeState(initialProperty: String = "id") {
         scroll: ScrollState,
         modifier: Modifier = Modifier,
         propertyErrors: Map<List<String>, String> = emptyMap(),
+        linkContentTypes: Map<String, String> = emptyMap(),
         onBackToActions: () -> Boolean,
     ) {
         Editor(
-            rows = TreeRows(draft, spec, editing, expansion).build(),
+            rows = TreeRows(draft, spec, editing, expansion, linkContentTypes).build(),
             editing = editing,
             modifier = modifier,
             scroll = scroll,
@@ -431,6 +432,7 @@ private class TreeRows(
     private val spec: FieldSettingsSpec,
     private val editing: Boolean,
     private val expansion: Map<List<String>, Boolean>,
+    private val linkContentTypes: Map<String, String>,
 ) {
     fun build(): List<TreeRow> = jsonObject {
         sharedOptions.forEach { add(option(it, emptyList())) }
@@ -521,9 +523,11 @@ private class TreeRows(
 
     private fun array(path: List<String>, option: FieldOption, remove: (() -> Unit)?): List<TreeRow> {
         val items = draft.items(path)
+        val contentTypePicker = path.takeLast(2) == listOf("linkContentType", "contentTypes")
+        val pickerOnly = contentTypePicker || option.choices.isNotEmpty()
         val add = if (!editing) {
             null
-        } else if (option.choices.isEmpty()) {
+        } else if (!pickerOnly) {
             AddItem(quoted = option.type.isQuoted, setText = { text ->
                 val parsed = option.parse(text)
                 if (text.isBlank() || parsed == null) false
@@ -534,9 +538,12 @@ private class TreeRows(
             })
         } else {
             val used = items.mapTo(hashSetOf()) { it.asString() }
-            AddItem(choices = option.choices.filterNot { it in used }.map { choice ->
+            val choices = if (contentTypePicker) linkContentTypes.keys else option.choices
+            AddItem(choices = choices.filterNot { it in used }.map { choice ->
                 val value = requireNotNull(option.parse(choice))
-                Choice(jsonFieldValue(value), TerminalColor.Green) {
+                val label = if (contentTypePicker) linkContentTypes.getValue(choice) else jsonFieldValue(value)
+                val detail = if (contentTypePicker) choice else null
+                Choice(label, TerminalColor.Green, detail) {
                     draft.setItems(path, items + listOf(value))
                 }
             })
@@ -549,7 +556,7 @@ private class TreeRows(
                     depth = path.size + 1,
                     value = value,
                     quoted = option.type.isQuoted,
-                    setText = if (editing && option.choices.isEmpty()) ({ text ->
+                    setText = if (editing && !pickerOnly) ({ text ->
                         val parsed = option.parse(text)
                         if (text.isBlank() || parsed == null) false
                         else {

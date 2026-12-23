@@ -16,6 +16,8 @@ import com.lmalecic.iis.dto.contenttype.field.SymbolFieldDto
 import com.lmalecic.iis.dto.contenttype.field.SymbolArrayFieldDto
 import com.lmalecic.iis.dto.contenttype.field.TextFieldDto
 
+internal val FieldDto.effectiveId: String get() = newId ?: id
+
 /** Updates the shared properties while retaining the concrete field's defaults and validations. */
 internal fun FieldDto.withDetails(
     id: String = this.id,
@@ -45,4 +47,4 @@ internal fun FieldDto.withDetails(
     )
     is SymbolFieldDto -> SymbolFieldDto(id, name, required, localized, disabled, omitted, defaultValues, validations)
     is TextFieldDto -> TextFieldDto(id, name, required, localized, disabled, omitted, defaultValues, validations)
-}
+}.also { it.newId = newId }

@@ -25,17 +25,20 @@ import com.lmalecic.iis.client.ui.theme.AppTheme
 import com.lmalecic.iis.dto.contenttype.defaultValues.IntegerDefaultValuesDto
 import com.lmalecic.iis.dto.contenttype.defaultValues.NumberDefaultValuesDto
 import com.lmalecic.iis.dto.contenttype.defaultValues.StringArrayDefaultValuesDto
+import com.lmalecic.iis.dto.contenttype.field.EntryFieldDto
 import com.lmalecic.iis.dto.contenttype.field.FieldDto
 import com.lmalecic.iis.dto.contenttype.field.IntegerFieldDto
 import com.lmalecic.iis.dto.contenttype.field.NumberFieldDto
 import com.lmalecic.iis.dto.contenttype.field.RichTextFieldDto
 import com.lmalecic.iis.dto.contenttype.field.SymbolArrayFieldDto
 import com.lmalecic.iis.dto.contenttype.field.SymbolFieldDto
+import com.lmalecic.iis.dto.contenttype.rule.LinkContentTypeRuleDto
 import com.lmalecic.iis.dto.contenttype.rule.Mark
 import com.lmalecic.iis.dto.contenttype.rule.NodeType
 import com.lmalecic.iis.dto.contenttype.rule.SizeRuleDto
 import com.lmalecic.iis.dto.contenttype.rule.UniqueRuleDto
 import com.lmalecic.iis.dto.contenttype.validations.ArrayValidationsDto
+import com.lmalecic.iis.dto.contenttype.validations.EntryValidationsDto
 import com.lmalecic.iis.dto.contenttype.validations.SymbolValidationsDto
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -199,6 +202,30 @@ class FieldSettingsTest {
     }
 
     @Test
+    fun `linked content types picker offers unused types and stores their IDs`() {
+        val field = EntryFieldDto(validations = EntryValidationsDto(
+            linkContentType = LinkContentTypeRuleDto(mutableSetOf("unavailable")),
+        ))
+        val draft = FieldSettingsDraft(field)
+
+        testTree(field, draft, linkContentTypes = linkedMapOf("article" to "Article", "person" to "Person")) {
+            repeat(6) { press(KeyboardEvent.Down) } // Focus contentTypes.
+            val chooser = press(13)
+            assertTrue("Article (article)" in chooser && "Person (person)" in chooser, chooser)
+            press(13)
+            val remaining = press(13)
+            assertFalse("Article (article)" in remaining, remaining)
+            assertTrue("Person (person)" in remaining, remaining)
+            press(13)
+            val empty = press(13)
+            assertTrue("No options" in empty, empty)
+        }
+
+        val confirmed = draft.applyTo(field) as EntryFieldDto
+        assertEquals(setOf("unavailable", "article", "person"), confirmed.validations?.linkContentType?.contentTypeIds)
+    }
+
+    @Test
     fun `rich text enum pickers hide selected values and round trip their wire spelling`() {
         val field = RichTextFieldDto()
         val draft = FieldSettingsDraft(field)
@@ -278,6 +305,7 @@ class FieldSettingsTest {
         draft: FieldSettingsDraft,
         height: Int = 21,
         editing: Boolean = true,
+        linkContentTypes: Map<String, String> = emptyMap(),
         block: suspend TreeTest.() -> Unit,
     ) = runTest {
         var frame by mutableIntStateOf(0)
@@ -294,7 +322,10 @@ class FieldSettingsTest {
                         FocusNavigationGroup(navigation) {
                             Column(Modifier.width(65)) {
                                 Text(frame.toString())
-                                tree.Content(draft, field.settingsSpec, editing, scroll, Modifier.height(height)) { false }
+                                tree.Content(
+                                    draft, field.settingsSpec, editing, scroll, Modifier.height(height),
+                                    linkContentTypes = linkContentTypes,
+                                ) { false }
                             }
                         }
                     }

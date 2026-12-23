@@ -15,6 +15,7 @@ import com.jakewharton.mosaic.testing.runMosaicTest
 import com.jakewharton.mosaic.ui.Box
 import com.jakewharton.mosaic.ui.Column
 import com.jakewharton.mosaic.ui.Text
+import com.lmalecic.iis.client.contenttype.withDetails
 import com.lmalecic.iis.client.ui.component.TextButton
 import com.lmalecic.iis.client.ui.focus.FocusAxis
 import com.lmalecic.iis.client.ui.focus.FocusNavigationGroup
@@ -29,11 +30,19 @@ import com.lmalecic.iis.dto.contenttype.field.IntegerFieldDto
 import com.lmalecic.iis.dto.contenttype.field.SymbolFieldDto
 import com.lmalecic.iis.dto.contenttype.field.TextFieldDto
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class HomeNavigationTest {
+    private fun applyFieldRenames(draft: ContentTypeDto): ContentTypeDto = draft.copy(
+        displayField = draft.fields.firstOrNull { it.id == draft.displayField }?.newId ?: draft.displayField,
+        fields = draft.fields.mapTo(mutableListOf()) { field ->
+            field.newId?.let { field.withDetails(id = it).apply { newId = null } } ?: field
+        },
+    )
+
     @Test
     fun `explorer opens details and preview actions change only the selected type`() = runTest {
         var rows by mutableStateOf(
@@ -63,6 +72,10 @@ class HomeNavigationTest {
         var selectedFieldId by mutableStateOf<String?>(null)
         var frame by mutableIntStateOf(0)
         var height by mutableIntStateOf(20)
+        var saveStatus by mutableStateOf<Status?>(null)
+        var deleteStatus by mutableStateOf<Status?>(null)
+        var failNextSave = false
+        var sentUpdate: ContentTypeDto? = null
 
         runMosaicTest(MosaicSnapshots) {
             try {
@@ -98,12 +111,26 @@ class HomeNavigationTest {
                                             }
                                         },
                                         onFieldSelected = { selectedFieldId = it },
-                                        onSave = { id, update ->
-                                            val saved = update(rows.first { it.id == id })
-                                            rows = rows.map { if (it.id == id) saved else it }
-                                            if (selectedId == id) selectedId = saved.id
+                                        saveStatus = saveStatus,
+                                        deleteStatus = deleteStatus,
+                                        onSave = { draft, isNew ->
+                                            check(!isNew)
+                                            sentUpdate = draft
+                                            deleteStatus = null
+                                            if (failNextSave) {
+                                                failNextSave = false
+                                                saveStatus = Status.Error("Could not save Content Type.")
+                                            } else {
+                                                val saved = applyFieldRenames(draft)
+                                                rows = rows.map { if (it.id == saved.id) saved else it }
+                                                saveStatus = Status.Success()
+                                            }
                                         },
-                                        onDelete = { row -> rows = rows.filterNot { it.id == row.id } },
+                                        onDelete = { row ->
+                                            rows = rows.filterNot { it.id == row.id }
+                                            saveStatus = null
+                                            deleteStatus = Status.Success()
+                                        },
                                     )
                                 }
                             }
@@ -118,6 +145,14 @@ class HomeNavigationTest {
                     val expectedFrame = frame.toString()
                     var snapshot = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
                     while (snapshot.lineSequence().first().trimEnd() != expectedFrame) {
+                        snapshot = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+                    }
+                    return snapshot
+                }
+
+                suspend fun saveAndWait(): String {
+                    var snapshot = press(13)
+                    while ("[ Save ]" in snapshot) {
                         snapshot = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
                     }
                     return snapshot
@@ -148,16 +183,17 @@ class HomeNavigationTest {
                     assertTrue(styledId.containsMatchIn(draw().render(AnsiLevel.TRUECOLOR, false)), displayField)
                     assertTrue(rows.first().displayField == null)
                     press(9)
-                    press(13)
+                    saveAndWait()
                     assertTrue(rows.first().displayField == "headline")
 
-                    press(13)
+                    val editingAgain = press(13)
+                    assertTrue("[ Save ]" in editingAgain, editingAgain)
                     repeat(2) { press(KeyboardEvent.Down) }
                     press(13) // Open the picker and choose null.
                     press(13)
                     press(9)
-                    press(13)
-                    assertTrue(rows.first().displayField == null)
+                    val cleared = saveAndWait()
+                    assertTrue(rows.first().displayField == null, cleared)
                     press(27) // Actions → explorer.
                 }
 
@@ -236,7 +272,7 @@ class HomeNavigationTest {
                 press(127) // Restore the original description before saving.
                 press(13)
                 press(9)
-                press(13)
+                saveAndWait()
                 assertTrue(rows.last().name == "Persony")
                 assertTrue(rows.last().id == "person-id")
                 assertTrue(rows.last().fields.map { it.id } == listOf("firstName", "lastName"))
@@ -291,7 +327,7 @@ class HomeNavigationTest {
                 press(27) // Field actions → Fields.
                 press(27) // Fields → Description.
                 press(9)
-                press(13) // Save the description and field flags together.
+                saveAndWait() // Save the description and field flags together.
                 assertTrue(rows.last().description == "A registered person!")
                 assertTrue(rows.last().fields.first().let { it.disabled && it.omitted })
                 enterEdit("\"name\"")
@@ -396,6 +432,11 @@ class HomeNavigationTest {
                 press(' '.code) // Set Required.
                 press(9)
                 press(13) // Confirm the field rename and checkbox change.
+                press(KeyboardEvent.Down)
+                val shown = fieldPane(press(13))
+                assertTrue("\"id\": \"firstName2\"" in shown && hasButton(shown, "Hide"), shown)
+                val hidden = fieldPane(press(13))
+                assertTrue("\"id\": \"firstName2\"" in hidden && hasButton(hidden, "Show"), hidden)
                 press(27) // Field actions → first field.
                 press(KeyboardEvent.Down) // First field → last field.
                 press(13)
@@ -410,7 +451,15 @@ class HomeNavigationTest {
                 press(27) // Field actions → Fields.
                 press(27) // Fields → Description.
                 press(9)
-                press(13) // Commit the omission.
+                failNextSave = true
+                val failedSave = press(13)
+                assertTrue("Could not save Content Type." in failedSave && hasButton(failedSave, "Save"), failedSave)
+                assertTrue(rows.last().fields.map { it.id } == listOf("firstName", "lastName"))
+                saveAndWait() // Retry the same draft.
+                val request = requireNotNull(sentUpdate)
+                val renamedField = request.fields.first()
+                assertTrue(renamedField.id == "firstName" && renamedField.newId == "firstName2")
+                assertTrue(request.displayField == "firstName")
                 assertTrue(rows.last().fields.map { it.id } == listOf("firstName2", "lastName"))
                 assertTrue(rows.last().fields.last().omitted)
 
@@ -425,7 +474,7 @@ class HomeNavigationTest {
                 assertTrue(rows.last().fields.size == 2)
                 press(27)
                 press(9)
-                press(13) // Commit the deletion.
+                saveAndWait() // Commit the deletion.
                 val savedField = rows.last().fields.single()
                 assertTrue(savedField.id == "firstName2" && savedField.required && savedField.disabled && savedField.omitted)
                 assertTrue(rows.last().displayField == "firstName2" && selectedFieldId == "firstName2")
@@ -434,7 +483,9 @@ class HomeNavigationTest {
                 assertTrue(hasButton(press(13), "Confirm delete"))
                 press(13)
                 assertTrue(rows.single().id == "article-id")
-                assertTrue(selectedId == "article-id")
+                withTimeout(2_000) {
+                    while (selectedId != "article-id") awaitSnapshot()
+                }
             } finally {
                 cancel()
             }
@@ -445,6 +496,7 @@ class HomeNavigationTest {
     fun `new field is the last table row and its dropdown shows overflow`() = runTest {
         var row by mutableStateOf(ContentTypeDto(id = "article", name = "Article"))
         var selected by mutableStateOf(false)
+        var saveStatus by mutableStateOf<Status?>(null)
         var frame by mutableIntStateOf(0)
         val resultsScroll = ScrollState()
         val fieldsScroll = ScrollState()
@@ -468,7 +520,11 @@ class HomeNavigationTest {
                                         fieldsScroll = fieldsScroll,
                                         onRowSelected = { selected = true },
                                         onFieldSelected = {},
-                                        onSave = { _, update -> row = update(row) },
+                                        saveStatus = saveStatus,
+                                        onSave = { draft, _ ->
+                                            row = draft
+                                            saveStatus = Status.Success()
+                                        },
                                         onDelete = {},
                                     )
                                 }
@@ -517,7 +573,10 @@ class HomeNavigationTest {
                 assertTrue("│ ↑ ..." in last && "│ ↓ ..." !in last, last)
                 press(27) // Dismiss the picker and return to the add row.
                 assertTrue("│ Symbol" in press(13))
-                press(13) // Start a Symbol field, then cancel its editor.
+                val creating = press(13) // Start a Symbol field, then cancel its editor.
+                assertTrue("[ Confirm ]" in creating, creating)
+                val creatingStyle = draw().render(AnsiLevel.TRUECOLOR, false).lines()[add]
+                assertTrue(Regex("""\u001B\[48;2;255;2;107;1mNew Field""").containsMatchIn(creatingStyle), creatingStyle)
                 press(9)
                 press(KeyboardEvent.Down)
                 val cancelled = press(13)
@@ -562,6 +621,121 @@ class HomeNavigationTest {
     }
 
     @Test
+    fun `explorer scrolls to the new content type and keeps it highlighted while creating`() = runTest {
+        var rows by mutableStateOf((1..25).map { ContentTypeDto(id = "type$it", name = "Type $it") })
+        var selectedId by mutableStateOf<String?>(null)
+        var fetchStatus by mutableStateOf<Status>(Status.Error("Could not load content types."))
+        var saveStatus by mutableStateOf<Status?>(null)
+        var frame by mutableIntStateOf(0)
+        val resultsScroll = ScrollState()
+        val fieldsScroll = ScrollState()
+
+        runMosaicTest(MosaicSnapshots) {
+            try {
+                val offline = setContentAndSnapshot {
+                    AppTheme {
+                        val navigation = rememberFocusNavigation(FocusAxis.Vertical)
+                        Column(Modifier.width(110).height(23)) {
+                            Text(frame.toString())
+                            TextButton("Home tab", autoFocus = true, onClick = { navigation.requestFirst() })
+                            Box(Modifier.weight(1f)) {
+                                FocusNavigationGroup(navigation) {
+                                    HomePanes(
+                                        results = if (fetchStatus is Status.Success) rows else emptyList(),
+                                        selectedRow = rows.firstOrNull { it.id == selectedId },
+                                        selectedField = null,
+                                        status = fetchStatus,
+                                        resultsScroll = resultsScroll,
+                                        fieldsScroll = fieldsScroll,
+                                        onRowSelected = { selectedId = it.id },
+                                        onFieldSelected = {},
+                                        saveStatus = saveStatus,
+                                        onSave = { draft, isNew ->
+                                            check(isNew)
+                                            rows = rows + draft
+                                            saveStatus = Status.Success()
+                                        },
+                                        onDelete = {},
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                suspend fun press(key: Int): String {
+                    sendKeyEvent(KeyboardEvent(key))
+                    testScheduler.runCurrent()
+                    frame++
+                    var snapshot: String
+                    do {
+                        snapshot = awaitSnapshot().draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+                    } while (snapshot.lineSequence().first().trimEnd() != frame.toString())
+                    return snapshot
+                }
+
+                suspend fun enterValue(value: String) {
+                    press(13)
+                    for (character in value) press(character.code)
+                    press(13)
+                }
+
+                val unavailable = offline.draw().render(AnsiLevel.NONE, supportsKittyUnderlines = false)
+                assertTrue("Could not load content" in unavailable, unavailable)
+                assertFalse("+ New Content Type" in unavailable, unavailable)
+                fetchStatus = Status.Success()
+                press(KeyboardEvent.Right) // Wait for the available rows to render.
+
+                assertFalse("+ New Content Type" in press(13))
+                repeat(24) { press(KeyboardEvent.Down) }
+                val addRow = press(KeyboardEvent.Down)
+                assertTrue("+ New Content Type" in addRow && "↑ ..." in addRow, addRow)
+                assertTrue(resultsScroll.value > 0)
+
+                val editing = press(13)
+                assertTrue("Id is required." in editing && "[ Save ]" in editing, editing)
+                val highlighted = Regex("""\u001B\[[0-9;]*48;2;255;2;107[0-9;]*m\+ New Content Type""")
+                assertTrue(highlighted.containsMatchIn(draw().render(AnsiLevel.TRUECOLOR, false)), editing)
+                enterValue("type1")
+                val duplicate = press(9)
+                assertTrue("Id is already in use." in duplicate, duplicate)
+                press(27) // Cancel from the action group.
+                assertTrue(rows.size == 25)
+
+                val restarted = press(13)
+                assertTrue("Id is required." in restarted, restarted)
+                enterValue("article")
+                press(KeyboardEvent.Down)
+                enterValue("Article")
+                repeat(3) { press(KeyboardEvent.Down) } // Description → Display Field → New Field.
+                val types = press(13)
+                assertTrue("│ Symbol" in types, types)
+                val fieldEditor = press(13)
+                assertTrue("[ Confirm ]" in fieldEditor, fieldEditor)
+                enterValue("title")
+                press(KeyboardEvent.Down)
+                enterValue("Title")
+                press(9)
+                val staged = press(13) // Confirm the field into the new Content Type draft.
+                assertTrue("1 title" in staged, staged)
+                assertTrue(rows.size == 25)
+                press(27) // Return from Fields to Content Type details.
+                press(9)
+                val saved = press(13)
+                val created = rows.last()
+                assertTrue(created.id == "article" && created.name == "Article", saved)
+                val field = created.fields.single()
+                assertTrue(field is SymbolFieldDto && field.id == "title" && field.name == "Title", field.toString())
+                val opened = press(13)
+                assertTrue(selectedId == "article", "$saved\n$opened")
+                assertTrue("[ Edit ]" in opened, opened)
+            } finally {
+                cancel()
+            }
+        }
+    }
+
+    @Test
     fun `reorder moves the selected field rejects moves past the edges and can cancel or save`() = runTest {
         val originalIds = (1..18).map { "field$it" }
         var row by mutableStateOf(ContentTypeDto(
@@ -571,6 +745,7 @@ class HomeNavigationTest {
             fields = originalIds.mapTo(mutableListOf()) { SymbolFieldDto(id = it, name = it) },
         ))
         var selected by mutableStateOf(false)
+        var saveStatus by mutableStateOf<Status?>(null)
         var frame by mutableIntStateOf(0)
         val resultsScroll = ScrollState()
         val fieldsScroll = ScrollState()
@@ -594,7 +769,11 @@ class HomeNavigationTest {
                                         fieldsScroll = fieldsScroll,
                                         onRowSelected = { selected = true },
                                         onFieldSelected = {},
-                                        onSave = { _, update -> row = update(row) },
+                                        saveStatus = saveStatus,
+                                        onSave = { draft, _ ->
+                                            row = draft
+                                            saveStatus = Status.Success()
+                                        },
                                         onDelete = {},
                                     )
                                 }

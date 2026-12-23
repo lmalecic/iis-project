@@ -143,7 +143,7 @@ internal val FieldDto.settingsSpec: FieldSettingsSpec
     }
 
 internal class FieldSettingsDraft(field: FieldDto) {
-    private var values by mutableStateOf(mapper.valueToTree<ObjectNode>(field))
+    private var values by mutableStateOf(mapper.valueToTree<ObjectNode>(field).put("id", field.effectiveId))
 
     fun value(path: List<String>): JsonNode? =
         path.fold(values as JsonNode?) { parent, key -> parent?.get(key) }

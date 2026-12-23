@@ -17,6 +17,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.serialization.jackson3.jackson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,18 +71,20 @@ class ContentTypeRestClient(
     }.body<ContentTypeDto>()
 
     suspend fun createContentType(dto: ContentTypeDto) = httpClient.post(baseUrl) {
+        contentType(ContentType.Application.Json)
         accept(ContentType.Application.Json)
         setBody(dto)
     }.body<ContentTypeDto>()
 
-    suspend fun updateContentType(dto: ContentTypeDto) = httpClient.put("$baseUrl/${dto.id}") {
+    suspend fun updateContentType(dto: ContentTypeDto) = httpClient.put("$baseUrl/${dto.id.encodeURLPathPart()}") {
+        contentType(ContentType.Application.Json)
         accept(ContentType.Application.Json)
         setBody(dto.toUpdateDto())
     }.body<ContentTypeDto>()
 
-    suspend fun deleteContentType(id: String) = httpClient.delete("$baseUrl/$id") {
-        accept(ContentType.Application.Json)
-    }.body<ContentTypeDto?>()
+    suspend fun deleteContentType(id: String) {
+        httpClient.delete("$baseUrl/${id.encodeURLPathPart()}")
+    }
 
     override fun close() {
         this.httpClient.close()
