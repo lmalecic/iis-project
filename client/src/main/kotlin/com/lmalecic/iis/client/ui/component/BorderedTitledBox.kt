@@ -13,12 +13,13 @@ import com.jakewharton.mosaic.ui.BoxScope
 import com.jakewharton.mosaic.ui.Color
 import com.jakewharton.mosaic.ui.Text
 import com.jakewharton.mosaic.ui.TextStyle
+import com.lmalecic.iis.client.ui.theme.AppTheme
 
 @Composable
 fun BorderedTitledBox(
     title: String,
     titleDetail: String? = null,
-    titleColor: Color = Color.Unspecified,
+    titleColor: Color = AppTheme.colorScheme.primary,
     borderColor: Color = Color.Unspecified,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,

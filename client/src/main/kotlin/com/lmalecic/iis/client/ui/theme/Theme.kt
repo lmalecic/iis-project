@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.jakewharton.mosaic.ui.Color
+import com.jakewharton.mosaic.ui.TerminalColor
 
 data class AppColorScheme(
     val primary: Color = Color.Unspecified,

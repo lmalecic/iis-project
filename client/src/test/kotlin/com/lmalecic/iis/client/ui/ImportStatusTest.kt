@@ -38,7 +38,8 @@ class ImportStatusTest {
             }
         }
         val model = ImportViewModel(this, client, StandardTestDispatcher(testScheduler))
-        model.selectFile(tempDir.resolve("sample.json").toFile().apply { writeText("{}") })
+        val file = tempDir.resolve("sample.json").toFile().apply { writeText("{}") }
+        model.selectFile(file)
         assertNull(model.importStatus)
 
         model.confirm()
@@ -49,11 +50,19 @@ class ImportStatusTest {
 
         response.complete(ContentTypeDto(id = "article", name = "Article"))
         testScheduler.runCurrent()
-        assertEquals(Status.Success("Successfully imported Article with 0 fields."), model.importStatus)
-
-        model.clearStatus()
+        val success = Status.Success("Successfully imported Article with 0 fields.")
+        assertEquals(success, model.importStatus)
+        assertNull(model.selectedFile)
+        assertNull(model.previewText)
+        testScheduler.advanceTimeBy(2_999)
+        testScheduler.runCurrent()
+        assertEquals(success, model.importStatus)
+        testScheduler.advanceTimeBy(1)
+        testScheduler.runCurrent()
         assertNull(model.importStatus)
+
         response = CompletableDeferred()
+        model.selectFile(file)
         model.confirm()
         response.completeExceptionally(
             ImportFailedException(
@@ -75,5 +84,6 @@ class ImportStatusTest {
             ),
             model.importStatus,
         )
+        assertEquals(file, model.selectedFile)
     }
 }

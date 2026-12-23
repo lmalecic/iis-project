@@ -1,15 +1,19 @@
 package com.lmalecic.iis.client.ui.screen
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.jakewharton.mosaic.focus.focusGroup
 import com.jakewharton.mosaic.focus.focusTrap
+import com.jakewharton.mosaic.focus.onFocusChanged
+import com.jakewharton.mosaic.layout.KeyEvent
 import com.jakewharton.mosaic.layout.fillMaxHeight
 import com.jakewharton.mosaic.layout.fillMaxSize
 import com.jakewharton.mosaic.layout.fillMaxWidth
+import com.jakewharton.mosaic.layout.onPreviewKeyEvent
 import com.jakewharton.mosaic.modifier.Modifier
 import com.jakewharton.mosaic.ui.Arrangement
 import com.jakewharton.mosaic.ui.Box
@@ -41,6 +45,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 @Composable
 internal fun ImportScreen(viewModel: ImportViewModel) {
     var pickerOpen by remember { mutableStateOf(false) }
+    var focusConfirm by remember { mutableStateOf(false) }
     val launcher = rememberFilePickerLauncher(
         type = FileKitType.File(importExtensions),
         dialogSettings = FileKitDialogSettings(title = "Select a JSON or XML file"),
@@ -50,7 +55,10 @@ internal fun ImportScreen(viewModel: ImportViewModel) {
         },
     ) { selection ->
         pickerOpen = false
-        selection?.file?.let(viewModel::selectFile)
+        selection?.file?.let { file ->
+            viewModel.selectFile(file)
+            focusConfirm = viewModel.selectedFile == file && viewModel.importStatus !is Status.InProgress
+        }
     }
 
     ImportScreenContent(
@@ -68,6 +76,8 @@ internal fun ImportScreen(viewModel: ImportViewModel) {
         },
         onConfirm = { if (!pickerOpen) viewModel.confirm() },
         previewScroll = viewModel.previewScroll,
+        focusConfirm = focusConfirm,
+        onConfirmFocused = { focusConfirm = false },
     )
 }
 
@@ -81,59 +91,73 @@ internal fun ImportScreenContent(
     onChooseFile: () -> Unit,
     onConfirm: () -> Unit,
     previewScroll: ScrollState = rememberScrollState(),
+    focusConfirm: Boolean = false,
+    onConfirmFocused: () -> Unit = {},
 ) {
-    val panes = rememberFocusNavigation(FocusAxis.Horizontal)
+    val panes = rememberFocusNavigation(FocusAxis.Vertical)
+    val progress = importStatus as? Status.InProgress
+    val success = importStatus as? Status.Success
+    val error = importStatus as? Status.Error
+    val errorScroll = remember(error) { ScrollState() }
+    var lastFocusedPane by remember { mutableStateOf<ImportPane?>(null) }
 
     FocusNavigationGroup(panes, orderInParent = 0) {
-        val controls = rememberFocusNavigation(
-            axis = FocusAxis.Vertical,
-        )
-        val previewNavigation = rememberFocusNavigation(
-            axis = FocusAxis.Vertical,
-        )
+        val controls = rememberFocusNavigation(FocusAxis.Horizontal)
+        val documents = rememberFocusNavigation(FocusAxis.Horizontal)
 
-        Row(Modifier.fillMaxSize().focusGroup()) {
+        LaunchedEffect(progress != null, selectedPath, error != null, focusConfirm) {
+            when {
+                focusConfirm && selectedPath != null && progress == null -> {
+                    if (controls.requestFocus(CONFIRM_ORDER)) onConfirmFocused()
+                }
+                lastFocusedPane == ImportPane.Controls -> controls.requestCurrent()
+                lastFocusedPane == ImportPane.Errors && error == null -> documents.requestFirst()
+            }
+        }
+
+        Column(
+            Modifier.fillMaxSize().focusGroup().onPreviewKeyEvent { event ->
+                if (event == KeyEvent("Escape") && !pickerOpen) lastFocusedPane = null
+                false
+            },
+        ) {
             FocusNavigationGroup(controls, orderInParent = 0) {
                 BorderedTitledBox(
                     title = "Import",
-                    modifier = Modifier.fillMaxHeight()
-                        .weight(0.4f)
+                    modifier = Modifier.fillMaxWidth()
+                        .onFocusChanged { if (it.hasFocus) lastFocusedPane = ImportPane.Controls }
+                        .onPreviewKeyEvent { event ->
+                            event == KeyEvent("ArrowDown") && !pickerOpen && documents.requestFirst()
+                        }
                         .focusControls(
-                            listOf(
-                                ControlHelp("↑/↓", "Focus button"),
-                                ControlHelp("↵", "Activate button"),
-                                ControlHelp("→", "Preview"),
-                                ControlHelp("Esc", "Back to tabs"),
-                            ),
+                            buildList {
+                                if (progress == null) {
+                                    add(ControlHelp("←/→", "Focus button"))
+                                    add(ControlHelp("↵", "Activate button"))
+                                }
+                                add(ControlHelp("↓", "Preview"))
+                                add(ControlHelp("Esc", "Back to tabs"))
+                            },
                         )
                         .focusTrap(enabled = pickerOpen),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(1)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1)) {
-                            Text(
-                                value = selectedPath?.map { if (it.isISOControl()) '\uFFFD' else it }?.joinToString("")
-                                    ?: "Please select a .json or .xml file.",
-                                textStyle = TextStyle.Dim + TextStyle.Italic,
-                                modifier = Modifier.fillMaxWidth().wrapped(),
-                            )
+                    Row(horizontalArrangement = Arrangement.spacedBy(1)) {
+                        Text(
+                            value = success?.message
+                                ?: selectedPath?.map { if (it.isISOControl()) '\uFFFD' else it }?.joinToString("")
+                                ?: "Please select a .json or .xml file.",
+                            color = Color.Unspecified,
+                            textStyle = TextStyle.Dim + TextStyle.Italic,
+                            modifier = Modifier.weight(1f).wrapped(),
+                        )
 
-                            importStatus?.let { status ->
-                                Text(
-                                    value = if (status is Status.Error) {
-                                        (listOf(status.message) + status.errors).joinToString("\n\n")
-                                    } else {
-                                        status.message
-                                    },
-                                    color = when (status) {
-                                        is Status.Success -> AppTheme.colorScheme.primary
-                                        is Status.Error -> AppTheme.colorScheme.error
-                                        is Status.InProgress -> Color.Unspecified
-                                    },
-                                    modifier = Modifier.wrapped(),
-                                )
-                            }
-                        }
-                        Column {
+                        if (progress != null) {
+                            Text(
+                                value = progress.message,
+                                textStyle = TextStyle.Italic,
+                                modifier = Modifier.navigationFocusable(order = 0),
+                            )
+                        } else {
                             TextButton(
                                 text = "Choose file",
                                 focusOrder = 0,
@@ -142,7 +166,7 @@ internal fun ImportScreenContent(
                             if (selectedPath != null) {
                                 TextButton(
                                     text = "Confirm",
-                                    focusOrder = 1,
+                                    focusOrder = CONFIRM_ORDER,
                                     onClick = onConfirm,
                                 )
                             }
@@ -151,24 +175,56 @@ internal fun ImportScreenContent(
                 }
             }
 
-            FocusNavigationGroup(previewNavigation, orderInParent = 1) {
-                ImportPreview(
-                    value = preview,
-                    scroll = previewScroll,
-                    placeholder = previewPlaceholder,
-                    modifier = Modifier.fillMaxHeight().weight(0.6f).focusControls(
-                        listOf(
-                            ControlHelp("↑/↓", "Scroll"),
-                            ControlHelp("PgUp/PgDn", "Page preview"),
-                            ControlHelp("←", "Import controls"),
-                            ControlHelp("Esc", "Back to tabs"),
-                        ),
-                    ),
-                )
+            FocusNavigationGroup(documents, orderInParent = 1) {
+                Row(Modifier.fillMaxWidth().weight(1f)) {
+                    ImportPreview(
+                        value = preview,
+                        scroll = previewScroll,
+                        placeholder = previewPlaceholder,
+                        modifier = Modifier.fillMaxHeight().weight(2f)
+                            .onFocusChanged { if (it.hasFocus) lastFocusedPane = ImportPane.Preview }
+                            .focusControls(
+                                buildList {
+                                    add(ControlHelp("↑/↓", "Scroll"))
+                                    add(ControlHelp("PgUp/PgDn", "Page preview"))
+                                    add(ControlHelp("↑ at top", "Import controls"))
+                                    if (error != null) add(ControlHelp("→", "Errors"))
+                                    add(ControlHelp("Esc", "Back to tabs"))
+                                },
+                            ),
+                        onUpAtTop = controls::requestCurrent,
+                    )
+
+                    if (error != null) {
+                        ImportDocumentPane(
+                            title = "Errors",
+                            value = (listOf(error.message) + error.errors).joinToString("\n\n"),
+                            scroll = errorScroll,
+                            order = 3,
+                            color = AppTheme.colorScheme.error,
+                            modifier = Modifier.fillMaxHeight().weight(1f)
+                                .onFocusChanged { if (it.hasFocus) lastFocusedPane = ImportPane.Errors }
+                                .focusControls(
+                                    listOf(
+                                        ControlHelp("↑/↓", "Scroll"),
+                                        ControlHelp("PgUp/PgDn", "Page errors"),
+                                        ControlHelp("↑ at top", "Import controls"),
+                                        ControlHelp("←", "Preview"),
+                                        ControlHelp("Esc", "Back to tabs"),
+                                    ),
+                                ),
+                            onUpAtTop = controls::requestCurrent,
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+private const val CONFIRM_ORDER = 1
+
+private enum class ImportPane { Controls, Preview, Errors }
 
 @Composable
 internal fun ImportPreview(
@@ -176,37 +232,53 @@ internal fun ImportPreview(
     modifier: Modifier = Modifier,
     placeholder: Boolean = false,
     scroll: ScrollState = rememberScrollState(),
+    onUpAtTop: () -> Boolean = { false },
 ) {
+    ImportDocumentPane(
+        title = "Preview",
+        value = value,
+        modifier = modifier,
+        scroll = scroll,
+        order = 2,
+        textStyle = if (placeholder) TextStyle.Dim + TextStyle.Italic else TextStyle.Unspecified,
+        onUpAtTop = onUpAtTop,
+    )
+}
 
-    BorderedTitledBox(title = "Preview", modifier = modifier) {
+@Composable
+private fun ImportDocumentPane(
+    title: String,
+    value: String,
+    scroll: ScrollState,
+    order: Int,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    textStyle: TextStyle = TextStyle.Unspecified,
+    onUpAtTop: () -> Boolean = { false },
+) {
+    BorderedTitledBox(title = title, modifier = modifier) {
         Box(
-            Modifier.fillMaxSize().navigationFocusable(order = 2, onKeyEvent = { event ->
-                if (event.ctrl || event.alt || event.shift) {
-                    false
-                } else {
-                    when (event.key) {
-                        "ArrowUp" -> {
-                            scroll.scrollBy(-1)
-                            true
-                        }
-                        "ArrowDown" -> {
-                            scroll.scrollBy(1)
-                            true
-                        }
-                        "PageUp" -> scroll.scrollBy(-(scroll.viewportSize - 2).coerceAtLeast(1))
-                        "PageDown" -> scroll.scrollBy((scroll.viewportSize - 2).coerceAtLeast(1))
-                        else -> false
+            Modifier.fillMaxSize().navigationFocusable(order = order, onKeyEvent = { event ->
+                when (event) {
+                    KeyEvent("ArrowUp") -> {
+                        if (!scroll.scrollBy(-1)) onUpAtTop()
+                        true
                     }
+                    KeyEvent("ArrowDown") -> {
+                        scroll.scrollBy(1)
+                        true
+                    }
+                    KeyEvent("PageUp") -> scroll.scrollBy(-(scroll.viewportSize - 2).coerceAtLeast(1))
+                    KeyEvent("PageDown") -> scroll.scrollBy((scroll.viewportSize - 2).coerceAtLeast(1))
+                    else -> false
                 }
             }),
         ) {
             Text(
                 value = value,
-                textStyle = if (placeholder) TextStyle.Dim + TextStyle.Italic
-                    else TextStyle.Unspecified,
-                modifier = Modifier.fillMaxWidth()
-                    .verticalScroll(scroll)
-                    .wrapped(),
+                color = color,
+                textStyle = textStyle,
+                modifier = Modifier.fillMaxWidth().verticalScroll(scroll).wrapped(),
             )
         }
     }

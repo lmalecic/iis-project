@@ -141,11 +141,8 @@ internal fun WeatherGrpcScreen(viewModel: WeatherViewModel) {
 
             BorderedTitledBox(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                title = if (status is Status.Success && hasRows) {
-                    "Results • ${"observation".pluralizeWithCount(results.size)}"
-                } else {
-                    "Results"
-                },
+                title = "Results",
+                titleDetail = status.takeIf { it is Status.Success && hasRows }?.let { "• ${"observation".pluralizeWithCount(results.size)}" }
             ) {
                 if (hasRows) {
                     WeatherResultsTable(results, viewModel.resultsScroll)

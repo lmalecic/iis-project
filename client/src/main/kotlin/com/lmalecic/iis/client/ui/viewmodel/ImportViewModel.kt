@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -86,11 +87,10 @@ internal class ImportViewModel(
         val file = selectedFile ?: return
         if (importStatus is Status.InProgress) return
 
-        importStatus = Status.InProgress("Importing…")
+        importStatus = Status.InProgress()
         scope.launch {
-            try {
-                val imported = client.importFile(file)
-                importStatus = Status.Success("Successfully imported ${imported.name} with ${"field".pluralizeWithCount(imported.fields.count())}.")
+            val imported = try {
+                client.importFile(file)
             } catch (e: CancellationException) {
                 importStatus = null
                 throw e
@@ -99,6 +99,7 @@ internal class ImportViewModel(
                     message = e.problem.detail,
                     errors = e.problem.errors.map { it.toDisplayMessage() },
                 )
+                return@launch
             } catch (e: ClientRequestException) {
                 importStatus = Status.Error(
                     when (e.response.status) {
@@ -107,12 +108,24 @@ internal class ImportViewModel(
                         else -> "Import failed (HTTP ${e.response.status.value})."
                     }
                 )
+                return@launch
             } catch (e: Exception) {
                 importStatus = Status.Error(
                     message = "Could not complete the import.",
                     errors = listOfNotNull(e.message?.takeIf { it.isNotBlank() }),
                 )
+                return@launch
             }
+
+            previewJob?.cancel()
+            selectedFile = null
+            previewText = null
+            previewError = false
+            previewScroll.scrollTo(0)
+            val success = Status.Success("Successfully imported ${imported.name} with ${"field".pluralizeWithCount(imported.fields.count())}.")
+            importStatus = success
+            delay(3_000)
+            if (importStatus === success) importStatus = null
         }
     }
 }
