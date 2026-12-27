@@ -24,11 +24,11 @@ class ContentfulFieldDtoDeserializer : ValueDeserializer<ContentfulFieldDto>() {
         }
 
         val rawType = node.text(ContentfulFieldDto::type.name)
-        val rawLinkType = node.text(LinkFieldDto<*>::linkType.name)
+        val rawLinkType = node.text(ContentfulLinkFieldDto<*>::linkType.name)
 
         val items = node.get(ContentfulArrayFieldDto::items.name)
         val rawItemType = items?.text(ContentfulArrayItemsDto::type.name)
-        val rawItemLinkType = items?.text(LinkItemsDto::linkType.name)
+        val rawItemLinkType = items?.text(ContentfulLinkItemsDto::linkType.name)
 
         val type = ContentfulFieldType.fromValue(rawType)
         val linkType = ContentfulLinkType.fromValue(rawLinkType)

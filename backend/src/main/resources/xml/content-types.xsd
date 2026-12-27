@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:ct="urn:lmalecic:iis:content-types"
+           targetNamespace="urn:lmalecic:iis:content-types"
+           elementFormDefault="qualified">
+    <xs:import schemaLocation="content-type.xsd"/>
+
+    <xs:element name="contentTypes" type="ct:ContentTypeList"/>
+
+    <xs:element name="SearchContentTypesRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="term" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="SearchContentTypesResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element ref="ct:contentTypes"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="ContentTypeList">
+        <xs:sequence>
+            <xs:element ref="contentType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+</xs:schema>

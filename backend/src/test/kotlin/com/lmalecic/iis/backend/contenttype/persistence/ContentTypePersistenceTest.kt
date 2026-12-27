@@ -38,6 +38,7 @@ import com.lmalecic.iis.dto.contenttype.rule.RichTextAssetNodeRestrictionDto
 import com.lmalecic.iis.dto.contenttype.rule.RichTextEntryNodeRestrictionDto
 import com.lmalecic.iis.dto.contenttype.rule.RichTextNodesRuleDto
 import com.lmalecic.iis.dto.contenttype.rule.SizeRuleDto
+import com.lmalecic.iis.dto.contenttype.toUpdateDto
 import com.lmalecic.iis.dto.contenttype.validations.ArrayValidationsDto
 import com.lmalecic.iis.dto.contenttype.validations.AssetValidationsDto
 import com.lmalecic.iis.dto.contenttype.validations.RichTextValidationsDto
@@ -460,7 +461,7 @@ class ContentTypePersistenceTest @Autowired constructor(
     }
 
     private inline fun <reified T : Field> update(field: FieldDto): T {
-        service.update(contentTypeId, contentType(field))
+        service.update(contentTypeId, contentType(field).toUpdateDto())
         return flushAndReload()
     }
 

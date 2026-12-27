@@ -36,22 +36,22 @@ class ContentfulDtosTest @Autowired constructor(
                     displayField = "shortLabel",
                     fields = listOf(
                         expectedRichBody(),
-                        SymbolFieldDto(
+                        ContentfulSymbolFieldDto(
                             id = "shortLabel",
                             name = "Short label",
                             validations = listOf(Rule.UniqueRule(unique = true)),
                         ),
-                        TextFieldDto(id = "longNotes", name = "Long notes"),
-                        SymbolArrayFieldDto(
+                        ContentfulTextFieldDto(id = "longNotes", name = "Long notes"),
+                        ContentfulSymbolArrayFieldDto(
                             id = "shortTags",
                             name = "Short tags",
                             localized = true,
                             validations = listOf(Rule.SizeRule(Rule.Bounds(min = 1L, max = 4L))),
-                            items = SymbolItemsDto(
+                            items = ContentfulSymbolItemsDto(
                                 validations = listOf(Rule.SizeRule(Rule.Bounds(min = 2L, max = 12L))),
                             ),
                         ),
-                        IntegerFieldDto(
+                        ContentfulIntegerFieldDto(
                             id = "wholeScore",
                             name = "Whole score",
                             validations = listOf(
@@ -61,7 +61,7 @@ class ContentfulDtosTest @Autowired constructor(
                                 ),
                             ),
                         ),
-                        DecimalFieldDto(
+                        ContentfulDecimalFieldDto(
                             id = "decimalScore",
                             name = "Decimal score",
                             validations = listOf(
@@ -73,17 +73,17 @@ class ContentfulDtosTest @Autowired constructor(
                                 ),
                             ),
                         ),
-                        DateFieldDto(
+                        ContentfulDateFieldDto(
                             id = "sampleDate",
                             name = "Sample date",
                             validations = listOf(
                                 Rule.DateRangeRule(
-                                    Rule.DateRangeRule.Bounds(min = "2026-11-01T00:30:12+00:00"),
+                                    Rule.Bounds(min = "2026-11-01T00:30:12+00:00"),
                                 ),
                             ),
                         ),
-                        LocationFieldDto(id = "sampleLocation", name = "Sample location"),
-                        AssetFieldDto(
+                        ContentfulLocationFieldDto(id = "sampleLocation", name = "Sample location"),
+                        ContentfulAssetFieldDto(
                             id = "coverAsset",
                             name = "Cover asset",
                             validations = listOf(
@@ -98,39 +98,39 @@ class ContentfulDtosTest @Autowired constructor(
                                 ),
                             ),
                         ),
-                        AssetArrayFieldDto(
+                        ContentfulAssetArrayFieldDto(
                             id = "galleryAssets",
                             name = "Gallery assets",
                             validations = listOf(Rule.SizeRule(Rule.Bounds(min = 1L, max = 4L))),
-                            items = AssetItemsDto(
+                            items = ContentfulAssetItemsDto(
                                 validations = listOf(Rule.LinkMimetypeGroupRule(listOf(Mimetype.IMAGE))),
                             ),
                         ),
-                        BooleanFieldDto(
+                        ContentfulBooleanFieldDto(
                             id = "featuredFlag",
                             name = "Featured flag",
                             defaultValue = mapOf("en-US" to false),
                         ),
-                        ObjectFieldDto(id = "extraJson", name = "Extra JSON"),
-                        EntryFieldDto(
+                        ContentfulObjectFieldDto(id = "extraJson", name = "Extra JSON"),
+                        ContentfulEntryFieldDto(
                             id = "relatedGame",
                             name = "Related game",
                             validations = listOf(Rule.LinkContentTypeRule(listOf("game"))),
                         ),
-                        EntryArrayFieldDto(
+                        ContentfulEntryArrayFieldDto(
                             id = "relatedGames",
                             name = "Related games",
                             validations = listOf(Rule.SizeRule(Rule.Bounds(min = 1L, max = 3L))),
-                            items = EntryItemsDto(
+                            items = ContentfulEntryItemsDto(
                                 validations = listOf(Rule.LinkContentTypeRule(listOf("game"))),
                             ),
                         ),
-                        SymbolFieldDto(id = "test", name = "test"),
-                        DateFieldDto(
+                        ContentfulSymbolFieldDto(id = "test", name = "test"),
+                        ContentfulDateFieldDto(
                             id = "dateTimeTest",
                             name = "DateTimeTest",
                             validations = listOf(
-                                Rule.DateRangeRule(Rule.DateRangeRule.Bounds(min = "2026-11-01")),
+                                Rule.DateRangeRule(Rule.Bounds(min = "2026-11-01")),
                             ),
                         ),
                     ),
@@ -144,7 +144,7 @@ class ContentfulDtosTest @Autowired constructor(
             .isEqualTo(expected)
     }
 
-    private fun expectedRichBody() = RichTextFieldDto(
+    private fun expectedRichBody() = ContentfulRichTextFieldDto(
         id = "richBody",
         name = "Rich body",
         required = true,

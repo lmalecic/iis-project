@@ -25,12 +25,12 @@ fun TextField.toDto() = TextFieldDto(
         size = this.sizeRule?.toDto(),
         allowedValues = this.allowedValuesRule?.toDto(),
         regex = this.regexRule?.toDto(),
-        prohibitRegexRule = this.prohibitRegexRule?.toDto(),
+        prohibitRegex = this.prohibitRegexRule?.toDto(),
     ).takeIf {
         it.size != null ||
             it.allowedValues != null ||
             it.regex != null ||
-            it.prohibitRegexRule != null
+            it.prohibitRegex != null
     }
 )
 
@@ -42,7 +42,7 @@ fun TextFieldDto.toEntity(contentType: ContentType) = TextField(
     sizeRule = this@toEntity.validations?.size?.toEntity(this)
     allowedValuesRule = this@toEntity.validations?.allowedValues?.toTextEntity(this)
     regexRule = this@toEntity.validations?.regex?.toEntity(this)
-    prohibitRegexRule = this@toEntity.validations?.prohibitRegexRule?.toProhibitEntity(this)
+    prohibitRegexRule = this@toEntity.validations?.prohibitRegex?.toProhibitEntity(this)
 
     this@toEntity.defaultValues?.let {
         defaultValueByLocale = it.toEntity()
@@ -62,7 +62,7 @@ fun TextField.applyDto(dto: TextFieldDto) = applyFieldUpdate(dto).apply {
         this.regexRule?.applyDto(it) ?: it.toEntity(this)
     }
 
-    this.prohibitRegexRule = dto.validations?.prohibitRegexRule?.let {
+    this.prohibitRegexRule = dto.validations?.prohibitRegex?.let {
         this.prohibitRegexRule?.applyDto(it) ?: it.toProhibitEntity(this)
     }
 

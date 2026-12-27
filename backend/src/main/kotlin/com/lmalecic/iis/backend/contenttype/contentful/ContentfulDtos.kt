@@ -32,18 +32,17 @@ enum class ContentfulFieldType(
     @get:JsonValue val value: String,
     private val dto: Class<out ContentfulFieldDto>? = null,
 ) {
-    SYMBOL("Symbol", SymbolFieldDto::class.java),
-    TEXT("Text", TextFieldDto::class.java),
-    RICH_TEXT("RichText", RichTextFieldDto::class.java),
-    INTEGER("Integer", IntegerFieldDto::class.java),
-    NUMBER("Number", DecimalFieldDto::class.java),
-    DATE("Date", DateFieldDto::class.java),
-    LOCATION("Location", LocationFieldDto::class.java),
-    BOOLEAN("Boolean", BooleanFieldDto::class.java),
-    OBJECT("Object", ObjectFieldDto::class.java),
+    SYMBOL("Symbol", ContentfulSymbolFieldDto::class.java),
+    TEXT("Text", ContentfulTextFieldDto::class.java),
+    RICH_TEXT("RichText", ContentfulRichTextFieldDto::class.java),
+    INTEGER("Integer", ContentfulIntegerFieldDto::class.java),
+    NUMBER("Number", ContentfulDecimalFieldDto::class.java),
+    DATE("Date", ContentfulDateFieldDto::class.java),
+    LOCATION("Location", ContentfulLocationFieldDto::class.java),
+    BOOLEAN("Boolean", ContentfulBooleanFieldDto::class.java),
+    OBJECT("Object", ContentfulObjectFieldDto::class.java),
     LINK("Link"),
-    ARRAY("Array"),
-    RESOURCE_LINK("ResourceLink", ResourceLinkFieldDto::class.java);
+    ARRAY("Array");
 
     fun dtoClass(
         linkType: ContentfulLinkType? = null,
@@ -52,8 +51,7 @@ enum class ContentfulFieldType(
     ): Class<out ContentfulFieldDto>? = when (this) {
         LINK -> linkType?.fieldDto
         ARRAY -> when (itemType) {
-            SYMBOL -> SymbolArrayFieldDto::class.java
-            RESOURCE_LINK -> ResourceLinkArrayFieldDto::class.java
+            SYMBOL -> ContentfulSymbolArrayFieldDto::class.java
             LINK -> itemLinkType?.arrayDto
             else -> null
         }
@@ -71,8 +69,8 @@ enum class ContentfulLinkType(
     internal val fieldDto: Class<out ContentfulFieldDto>,
     internal val arrayDto: Class<out ContentfulFieldDto>,
 ) {
-    ASSET("Asset", AssetFieldDto::class.java, AssetArrayFieldDto::class.java),
-    ENTRY("Entry", EntryFieldDto::class.java, EntryArrayFieldDto::class.java),;
+    ASSET("Asset", ContentfulAssetFieldDto::class.java, ContentfulAssetArrayFieldDto::class.java),
+    ENTRY("Entry", ContentfulEntryFieldDto::class.java, ContentfulEntryArrayFieldDto::class.java),;
 
     companion object {
         fun fromValue(value: String?): ContentfulLinkType? =
@@ -131,7 +129,7 @@ sealed class ContentfulFieldWithDefaultDto<T : Any, R : ContentfulValidationDto>
     validations = validations,
 )
 
-class SymbolFieldDto(
+class ContentfulSymbolFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -158,7 +156,7 @@ class SymbolFieldDto(
         get() = ContentfulFieldType.SYMBOL
 }
 
-class TextFieldDto(
+class ContentfulTextFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -185,7 +183,7 @@ class TextFieldDto(
         get() = ContentfulFieldType.TEXT
 }
 
-class IntegerFieldDto(
+class ContentfulIntegerFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -212,7 +210,7 @@ class IntegerFieldDto(
         get() = ContentfulFieldType.INTEGER
 }
 
-class DecimalFieldDto(
+class ContentfulDecimalFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -239,7 +237,7 @@ class DecimalFieldDto(
         get() = ContentfulFieldType.NUMBER
 }
 
-class DateFieldDto(
+class ContentfulDateFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -266,7 +264,7 @@ class DateFieldDto(
         get() = ContentfulFieldType.DATE
 }
 
-class BooleanFieldDto(
+class ContentfulBooleanFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -293,7 +291,7 @@ class BooleanFieldDto(
         get() = ContentfulFieldType.BOOLEAN
 }
 
-class RichTextFieldDto(
+class ContentfulRichTextFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -318,7 +316,7 @@ class RichTextFieldDto(
         get() = ContentfulFieldType.RICH_TEXT
 }
 
-class LocationFieldDto(
+class ContentfulLocationFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -343,7 +341,7 @@ class LocationFieldDto(
         get() = ContentfulFieldType.LOCATION
 }
 
-class ObjectFieldDto(
+class ContentfulObjectFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -368,7 +366,7 @@ class ObjectFieldDto(
         get() = ContentfulFieldType.OBJECT
 }
 
-sealed class LinkFieldDto<R : ContentfulValidationDto>(
+sealed class ContentfulLinkFieldDto<R : ContentfulValidationDto>(
     id: String,
     name: String,
     required: Boolean = false,
@@ -396,7 +394,7 @@ sealed class LinkFieldDto<R : ContentfulValidationDto>(
     abstract val linkType: ContentfulLinkType
 }
 
-class AssetFieldDto(
+class ContentfulAssetFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -406,7 +404,7 @@ class AssetFieldDto(
     deleted: Boolean? = null,
     apiName: String? = null,
     validations: List<ContentfulValidationDto.Asset> = emptyList(),
-) : LinkFieldDto<ContentfulValidationDto.Asset>(
+) : ContentfulLinkFieldDto<ContentfulValidationDto.Asset>(
     id = id,
     name = name,
     required = required,
@@ -421,7 +419,7 @@ class AssetFieldDto(
         get() = ContentfulLinkType.ASSET
 }
 
-class EntryFieldDto(
+class ContentfulEntryFieldDto(
     id: String,
     name: String,
     required: Boolean = false,
@@ -431,7 +429,7 @@ class EntryFieldDto(
     deleted: Boolean? = null,
     apiName: String? = null,
     validations: List<ContentfulValidationDto.Entry> = emptyList(),
-) : LinkFieldDto<ContentfulValidationDto.Entry>(
+) : ContentfulLinkFieldDto<ContentfulValidationDto.Entry>(
     id = id,
     name = name,
     required = required,
@@ -453,10 +451,10 @@ sealed interface ContentfulArrayFieldDto : ContentfulFieldDto {
         get() = ContentfulFieldType.ARRAY
 }
 
-class SymbolArrayFieldDto(
+class ContentfulSymbolArrayFieldDto(
     id: String,
     name: String,
-    override val items: SymbolItemsDto,
+    override val items: ContentfulSymbolItemsDto,
     required: Boolean = false,
     localized: Boolean = false,
     disabled: Boolean = false,
@@ -478,10 +476,10 @@ class SymbolArrayFieldDto(
     defaultValue = defaultValue,
 ), ContentfulArrayFieldDto
 
-class AssetArrayFieldDto(
+class ContentfulAssetArrayFieldDto(
     id: String,
     name: String,
-    override val items: AssetItemsDto,
+    override val items: ContentfulAssetItemsDto,
     required: Boolean = false,
     localized: Boolean = false,
     disabled: Boolean = false,
@@ -501,60 +499,10 @@ class AssetArrayFieldDto(
     validations = validations,
 ), ContentfulArrayFieldDto
 
-class EntryArrayFieldDto(
+class ContentfulEntryArrayFieldDto(
     id: String,
     name: String,
-    override val items: EntryItemsDto,
-    required: Boolean = false,
-    localized: Boolean = false,
-    disabled: Boolean = false,
-    omitted: Boolean = false,
-    deleted: Boolean? = null,
-    apiName: String? = null,
-    validations: List<ContentfulValidationDto.Size> = emptyList(),
-) : ContentfulValidatedFieldDto<ContentfulValidationDto.Size>(
-    id = id,
-    name = name,
-    required = required,
-    localized = localized,
-    disabled = disabled,
-    omitted = omitted,
-    deleted = deleted,
-    apiName = apiName,
-    validations = validations,
-), ContentfulArrayFieldDto
-
-class ResourceLinkFieldDto(
-    id: String,
-    name: String,
-    val allowedResources: List<ContentfulAllowedResourceDto>? = null,
-    required: Boolean = false,
-    localized: Boolean = false,
-    disabled: Boolean = false,
-    omitted: Boolean = false,
-    deleted: Boolean? = null,
-    apiName: String? = null,
-    validations: List<ContentfulValidationDto.None> = emptyList(),
-) : ContentfulValidatedFieldDto<ContentfulValidationDto.None>(
-    id = id,
-    name = name,
-    required = required,
-    localized = localized,
-    disabled = disabled,
-    omitted = omitted,
-    deleted = deleted,
-    apiName = apiName,
-    validations = validations,
-) {
-    override val type: ContentfulFieldType
-        get() = ContentfulFieldType.RESOURCE_LINK
-}
-
-class ResourceLinkArrayFieldDto(
-    id: String,
-    name: String,
-    override val items: ResourceLinkItemsDto,
-    val allowedResources: List<ContentfulAllowedResourceDto>? = null,
+    override val items: ContentfulEntryItemsDto,
     required: Boolean = false,
     localized: Boolean = false,
     disabled: Boolean = false,
@@ -581,7 +529,7 @@ sealed interface ContentfulArrayItemsDto {
     val type: ContentfulFieldType
 }
 
-sealed interface LinkItemsDto : ContentfulArrayItemsDto {
+sealed interface ContentfulLinkItemsDto : ContentfulArrayItemsDto {
     override val type: ContentfulFieldType
         get() = ContentfulFieldType.LINK
 
@@ -589,30 +537,23 @@ sealed interface LinkItemsDto : ContentfulArrayItemsDto {
     val linkType: ContentfulLinkType
 }
 
-data class SymbolItemsDto(
+data class ContentfulSymbolItemsDto(
     override val validations: List<ContentfulValidationDto.Text> = emptyList()
 ) : ContentfulArrayItemsDto {
     override val type: ContentfulFieldType
         get() = ContentfulFieldType.SYMBOL
 }
 
-data class ResourceLinkItemsDto(
-    override val validations: List<ContentfulValidationDto.None> = emptyList()
-) : ContentfulArrayItemsDto {
-    override val type: ContentfulFieldType
-        get() = ContentfulFieldType.RESOURCE_LINK
-}
-
-data class AssetItemsDto(
+data class ContentfulAssetItemsDto(
     override val validations: List<ContentfulValidationDto.Asset> = emptyList()
-) : LinkItemsDto {
+) : ContentfulLinkItemsDto {
     override val linkType: ContentfulLinkType
         get() = ContentfulLinkType.ASSET
 }
 
-data class EntryItemsDto(
+data class ContentfulEntryItemsDto(
     override val validations: List<ContentfulValidationDto.Entry> = emptyList()
-) : LinkItemsDto {
+) : ContentfulLinkItemsDto {
     override val linkType: ContentfulLinkType
         get() = ContentfulLinkType.ENTRY
 }
@@ -686,16 +627,9 @@ sealed interface ContentfulValidationDto {
     ) : Integer, Decimal
 
     data class DateRangeRule(
-        val dateRange: Bounds,
+        val dateRange: Bounds<String>,
         override val message: String? = null,
-    ) : Date {
-        data class Bounds(
-            val min: String? = null,
-            val max: String? = null,
-            val after: String? = null,
-            val before: String? = null,
-        )
-    }
+    ) : Date
 
     data class RegexRule(
         val regexp: RegexPattern,
