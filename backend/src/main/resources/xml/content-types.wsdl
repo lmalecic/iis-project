@@ -7,7 +7,7 @@
                   name="ContentTypeSearchService">
     <wsdl:types>
         <xs:schema targetNamespace="urn:lmalecic:iis:content-types">
-            <xs:include schemaLocation="content-types.xsd"/>
+            <xs:include schemaLocation="content-types-schema.xsd"/>
         </xs:schema>
     </wsdl:types>
 

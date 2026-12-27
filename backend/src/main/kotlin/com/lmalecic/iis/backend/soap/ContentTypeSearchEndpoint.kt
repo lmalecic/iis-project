@@ -49,7 +49,7 @@ class ContentTypeSearchEndpoint(
         }.newSchema(
             arrayOf(
                 StreamSource(ClassPathResource("xml/content-type.xsd").url.toExternalForm()),
-                StreamSource(ClassPathResource("xml/content-types.xsd").url.toExternalForm()),
+                StreamSource(ClassPathResource("xml/content-types-schema.xsd").url.toExternalForm()),
             )
         )
 

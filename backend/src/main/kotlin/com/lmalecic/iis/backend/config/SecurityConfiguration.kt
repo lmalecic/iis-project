@@ -17,6 +17,7 @@ class SecurityConfiguration {
         .authorizeHttpRequests { requests ->
             requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
             requests.requestMatchers("/api/**").permitAll()
+            requests.anyRequest().permitAll()
         }
         .csrf { it.disable() }
         .build()
